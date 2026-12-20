@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>밤빛 단파 난수방송국 · 실무용 CSPRNG 난수 도구</title>
+<style>
+:root{
+  --bg:#191512;--cab:#241f1b;--cab2:#1b1714;--metal:#4a3f34;
+  --amber:#f0b24a;--amber-g:#ffd27a;--red:#d95a38;--green:#7ad196;
+  --paper:#f5efe0;--paper2:#ebe2cc;--line:#cfc2a2;--ink:#241f1a;--muted:#5c5246;
+  --stamp:#b5382a;--navy:#24405c;
+  --u-bg:#f4f6f9;--u-card:#ffffff;--u-line:#d8dfe8;--u-ink:#16202a;--u-muted:#516170;--u-acc:#1d4ed8;--u-acc2:#0f766e;
+  --sans:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;
+  --serif:'Batang','AppleMyungjo',Georgia,serif;
+  --mono:'D2Coding','SFMono-Regular',Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;min-height:100%;font-family:var(--sans);line-height:1.5}
+body{background:radial-gradient(circle at 20% 0%,#30271f 0%,#181411 50%,#110e0c 100%);color:#f3ead8}
+body.mode-utility{background:linear-gradient(180deg,#eef2f6 0%,#e6ebf1 100%);color:var(--u-ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+.shell{max-width:1160px;margin:0 auto;padding:14px 14px 36px}
+.mode-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:rgba(20,16,13,.88);border:1px solid #4a3f34;border-radius:12px;padding:8px 12px;margin-bottom:12px;color:#f3ead8}
+body.mode-utility .mode-bar{background:#16202a;border-color:#2b3b4b}
+.mode-switch{display:inline-flex;gap:4px;background:#0e0c0a;padding:3px;border-radius:999px;border:1px solid #3f352c}
+.mode-btn{border:none;background:transparent;color:#c9bba3;font-size:.84rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;transition:.16s}
+.mode-btn.active[data-mode="fun"]{background:var(--amber);color:#1f160c}
+.mode-btn.active[data-mode="utility"]{background:#3b82f6;color:#fff}
+.mode-note{font-size:.78rem;color:#d6c5a7}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:700;white-space:nowrap}
+.badge-fun{background:var(--red);color:#fff}
+.badge-csprng{background:#0f766e;color:#fff;font-family:var(--mono)}
+.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;background:rgba(181,56,42,.16);border:1px solid rgba(217,90,56,.45);border-radius:10px;padding:8px 13px;margin-bottom:12px;font-size:.82rem;color:#f8d8ce}
+.banner-util{background:#e0f2fe;border:1px solid #7dd3fc;color:#0c4a6e}
+/* Header Cabinet */
+.radio-hdr{background:linear-gradient(180deg,#2b2520,#1c1815);border:2px solid var(--metal);border-radius:14px;padding:16px 18px;box-shadow:0 16px 36px rgba(0,0,0,.4)}
+.hdr-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:11px}
+.emblem{width:40px;height:40px;border-radius:9px;background:#191512;border:1px solid #6b5a47;display:grid;place-items:center;flex-shrink:0}
+.brand h1{margin:0;font-size:clamp(1.15rem,2.6vw,1.5rem);font-weight:800;color:#faeed7}
+.brand p{margin:1px 0 0;font-size:.8rem;color:#cbbba2}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid #594b3b;background:#171310;color:#e5d6bc;font-size:.78rem;font-weight:700;cursor:pointer}
+.pill.on{border-color:var(--amber);color:var(--amber-g);background:rgba(240,178,74,.18)}
+.pill.air{border-color:var(--red);color:#ffd5c8;background:rgba(217,90,56,.2)}
+.dot{width:7px;height:7px;border-radius:50%;background:#6b5d4e}
+.pill.air .dot{background:#ff6947;box-shadow:0 0 8px #ff6947}
+.dial{margin-top:12px;background:#100d0a;border:2px solid #594b3b;border-radius:10px;padding:10px 12px}
+.dial-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px;margin-bottom:8px}
+.freq-big{font-family:var(--mono);font-size:clamp(1.25rem,3vw,1.7rem);font-weight:800;color:var(--amber-g);text-shadow:0 0 10px rgba(240,178,74,.45)}
+.dial-meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-family:var(--mono);font-size:.78rem;color:#d6c5a5}
+.dial-meta strong{color:var(--green)}
+.dial-scale{position:relative;height:36px;border-top:1px solid rgba(240,178,74,.25);border-bottom:1px solid rgba(240,178,74,.2);background:repeating-linear-gradient(90deg,rgba(240,178,74,.55) 0 1px,transparent 1px 4%) bottom/100% 9px no-repeat,repeating-linear-gradient(90deg,rgba(255,210,122,.85) 0 1.5px,transparent 1.5px 20%) bottom/100% 16px no-repeat}
+.needle{position:absolute;top:-3px;bottom:-3px;width:3px;background:#ff704d;border-radius:2px;box-shadow:0 0 8px rgba(255,112,77,.9);left:28%;transform:translateX(-50%);transition:left .3s ease}
+.dial-lbls{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.68rem;color:#bda87f;margin-top:2px}
+/* Tabs & Grids */
+.nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tab{flex:1 1 150px;padding:10px 12px;border-radius:10px;border:1px solid #4a3f34;background:#231e1a;color:#d7c9b0;font-weight:700;font-size:.9rem;cursor:pointer}
+.tab.active{background:var(--paper);color:var(--ink);border-color:var(--paper2)}
+.sec{display:none}.sec.active{display:block}
+.grid2{display:grid;grid-template-columns:minmax(275px,350px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+.panel{background:linear-gradient(180deg,var(--cab),var(--cab2));border:1px solid var(--metal);border-radius:14px;padding:16px;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+.panel h2{margin:0 0 12px;font-size:1rem;color:var(--amber-g);border-bottom:1px dashed #4a3f34;padding-bottom:8px}
+.fld{margin-bottom:11px}
+.fld label{display:flex;justify-content:space-between;font-size:.8rem;font-weight:600;color:#e2d4bc;margin-bottom:4px}
+.val{font-family:var(--mono);color:var(--amber-g)}
+.inp,.sel,.ta{width:100%;background:#14110e;border:1px solid #52463a;border-radius:6px;padding:8px 10px;color:#f6eedc;font-size:.86rem}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#14110e;padding:3px;border-radius:6px;border:1px solid #44392f}
+.seg button{border:none;background:transparent;color:#c2b29a;padding:7px;border-radius:4px;font-weight:600;font-size:.82rem;cursor:pointer}
+.seg button.active{background:var(--amber);color:#1f160c;font-weight:800}
+input[type=range]{width:100%;accent-color:var(--amber)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.chip{font-family:var(--mono);font-size:.72rem;padding:3px 8px;border-radius:999px;border:1px solid #524538;background:#181411;color:#d6c5a7;cursor:pointer}
+.chip:hover{border-color:var(--amber);color:var(--amber-g)}
+.chk{display:flex;align-items:center;gap:7px;font-size:.8rem;color:#e4d8c3;margin:5px 0;cursor:pointer}
+.btn-p{width:100%;padding:10px;border-radius:6px;border:1px solid #e6a944;background:linear-gradient(180deg,#f3bd59,#d8922d);color:#1f160c;font-weight:800;font-size:.9rem;cursor:pointer;margin-top:6px}
+.btn-s{padding:8px 10px;border-radius:6px;border:1px solid #5f5041;background:#2f2822;color:#efe3cc;font-size:.82rem;font-weight:600;cursor:pointer}
+.btn-play{width:100%;margin-top:7px;padding:9px;border-radius:6px;border:1px solid #6b9e79;background:rgba(122,209,150,.14);color:#c7f0d3;font-weight:700;cursor:pointer}
+.btn-play.playing{border-color:var(--red);background:rgba(217,90,56,.22);color:#ffd5c8}
+/* Paper Sheet */
+.paper{background:var(--paper);color:var(--ink);border:1px solid #c9ba98;border-radius:14px;padding:18px;box-shadow:0 10px 24px rgba(0,0,0,.22)}
+.paper-hdr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.paper-hdr h2{margin:0;font-family:var(--serif);font-size:1.25rem}
+.paper-sub{margin:2px 0 0;font-family:var(--mono);font-size:.76rem;color:var(--muted)}
+.stamp{border:2px solid var(--stamp);color:var(--stamp);padding:3px 9px;border-radius:4px;font-size:.72rem;font-weight:800;transform:rotate(-2deg);background:rgba(181,56,42,.05);white-space:nowrap}
+.stamp.navy{border-color:var(--navy);color:var(--navy);transform:rotate(1.5deg)}
+.meta-bar{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0;padding:9px 11px;background:var(--paper2);border:1px solid var(--line);border-radius:6px;font-size:.8rem}
+.meta-bar span{display:block;font-size:.68rem;color:var(--muted);font-weight:700}
+.meta-bar strong{font-family:var(--mono)}
+.toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.pills{display:inline-flex;background:var(--paper2);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.pills button{border:none;background:transparent;color:var(--muted);font-size:.78rem;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer}
+.pills button.active{background:var(--ink);color:var(--paper)}
+.pbtn{padding:6px 10px;border-radius:6px;border:1px solid #9f9072;background:#faf6eb;color:var(--ink);font-size:.78rem;font-weight:700;cursor:pointer}
+.pbtn.acc{background:var(--navy);color:#fff;border-color:var(--navy)}
+.msg-box{font-family:var(--serif);font-size:.9rem;background:#fcf9f0;border-left:3px solid var(--navy);padding:8px 11px;border-radius:0 6px 6px 0;margin:8px 0 12px}
+.num-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:7px;margin-bottom:10px}
+.cell{background:#fbf7ed;border:1px solid #bfb08f;border-radius:6px;padding:8px 6px;text-align:center}
+.cell.speaking{background:#fff2c6;border-color:var(--stamp);box-shadow:0 0 0 2px rgba(181,56,42,.25)}
+.cell small{display:block;font-family:var(--mono);font-size:.66rem;color:var(--muted)}
+.cell strong{font-family:var(--mono);font-size:1.2rem;letter-spacing:.1em}
+.script{background:#fcf9f0;border:1px solid var(--line);border-radius:6px;padding:12px;font-family:var(--serif);line-height:1.9;font-size:.92rem}
+.script p{margin:0 0 4px}.script p.speaking{background:rgba(255,224,122,.55);border-radius:4px;padding:0 5px}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;padding-bottom:10px;border-bottom:2px solid var(--line)}
+.subtab{padding:7px 12px;border-radius:6px;border:1px solid #bfb08f;background:var(--paper2);color:var(--ink);font-size:.82rem;font-weight:700;cursor:pointer}
+.subtab.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.pane{display:none}.pane.active{display:block}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:#fcf8ee}
+table.vt{width:100%;border-collapse:collapse;min-width:540px;font-size:.84rem}
+table.vt th,table.vt td{padding:9px 10px;border-bottom:1px solid #e3d8be;text-align:left}
+table.vt th{background:var(--paper2);font-weight:800}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:12px}
+.card{background:#fcf8ee;border:1px solid #bfb08f;border-radius:10px;padding:13px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-family:var(--serif);font-size:.98rem;color:var(--navy)}
+.codebox{font-family:var(--mono);font-size:.86rem;font-weight:700;background:var(--paper2);padding:7px 9px;border-radius:6px;word-break:break-word}
+.reveal{display:none;background:rgba(181,56,42,.08);border:1px dashed var(--stamp);border-radius:6px;padding:8px;font-size:.82rem;color:#4f1d17}
+.reveal.open{display:block}
+.digit-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.digit-it{display:flex;align-items:center;gap:7px;background:var(--paper);border:1px solid #d7cbb0;border-radius:6px;padding:5px 8px;font-size:.8rem}
+.dnum{width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--mono);font-weight:800;flex-shrink:0}
+.paper-in,.paper-ta{width:100%;background:#fffdf7;border:1px solid #b6a686;border-radius:6px;padding:8px 10px;color:var(--ink);font-size:.88rem}
+.paper-ta{min-height:74px;resize:vertical}
+/* Utility Mode */
+.u-card{background:var(--u-card);border:1px solid var(--u-line);border-radius:12px;padding:16px;box-shadow:0 4px 16px rgba(15,23,42,.06);color:var(--u-ink)}
+.u-card h2{margin:0 0 10px;font-size:1.05rem;color:var(--u-ink)}
+.u-fld{margin-bottom:11px}
+.u-fld label{display:flex;justify-content:space-between;font-size:.8rem;font-weight:700;color:var(--u-muted);margin-bottom:4px}
+.u-in,.u-sel{width:100%;background:#f8fafc;border:1px solid #cbd5e1;border-radius:7px;padding:8px 10px;color:var(--u-ink);font-size:.88rem}
+.u-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#eef2f6;padding:3px;border-radius:8px;border:1px solid #d8dfe8}
+.u-seg button{border:none;background:transparent;color:#475569;font-size:.78rem;font-weight:700;padding:7px 4px;border-radius:6px;cursor:pointer}
+.u-seg button.active{background:#fff;color:var(--u-acc);box-shadow:0 1px 4px rgba(15,23,42,.08)}
+.u-btn-p{width:100%;padding:10px;border-radius:8px;border:none;background:var(--u-acc);color:#fff;font-weight:800;font-size:.9rem;cursor:pointer}
+.u-btn-p:hover{background:#1e40af}
+.u-btn{padding:6px 11px;border-radius:7px;border:1px solid #cbd5e1;background:#fff;color:var(--u-ink);font-size:.78rem;font-weight:700;cursor:pointer}
+.u-btn:hover{background:#f1f5f9}
+.u-btn.teal{background:var(--u-acc2);color:#fff;border-color:var(--u-acc2)}
+.u-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}
+.u-stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px}
+.u-stat span{display:block;font-size:.7rem;color:var(--u-muted);font-weight:700}
+.u-stat strong{font-family:var(--mono);font-size:.92rem;color:var(--u-ink)}
+.u-out{background:#0f172a;color:#e2e8f0;border-radius:9px;padding:12px 14px;font-family:var(--mono);font-size:.94rem;line-height:1.7;word-break:break-all;white-space:pre-wrap;min-height:92px;max-height:360px;overflow-y:auto}
+.hash-box{margin-top:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px 12px}
+.hash-val{font-family:var(--mono);font-size:.78rem;word-break:break-all;color:#0f172a;margin:4px 0}
+.verify-ok{color:#15803d;font-weight:700;font-size:.8rem}.verify-bad{color:#b91c1c;font-weight:700;font-size:.8rem}
+/* Modal & Toast */
+.modal{display:none;position:fixed;inset:0;background:rgba(10,8,6,.72);z-index:1000;align-items:center;justify-content:center;padding:14px}
+.modal.open{display:flex}
+.modal-box{width:100%;max-width:680px;max-height:90vh;overflow-y:auto;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:18px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(14px);background:#16202a;color:#fff;padding:9px 16px;border-radius:999px;font-size:.84rem;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:1200}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media print{
+  body,body.mode-utility{background:#fff!important;color:#000!important}
+  .mode-bar,.banner,.radio-hdr,.nav,.panel,.toolbar,.subnav,.no-print,.modal,.toast{display:none!important}
+  .grid2{display:block!important}
+  .paper,.u-card{box-shadow:none!important;border:1px solid #333!important;background:#fff!important;color:#000!important}
+  .u-out{background:#f8fafc!important;color:#000!important;border:1px solid #999!important}
+}
+</style>
+</head>
+<body class="mode-fun">
+<div class="shell">
+  <!-- Dual Mode Switcher -->
+  <div class="mode-bar no-print">
+    <div class="mode-switch" role="tablist" aria-label="앱 모드 선택">
+      <button type="button" class="mode-btn active" data-mode="fun">📻 오락·창작 모드</button>
+      <button type="button" class="mode-btn" data-mode="utility">🛠️ 실무 모드 (CSPRNG)</button>
+    </div>
+    <div class="mode-note">100% 브라우저 로컬 실행 · 외부 통신 및 비밀값 저장 없음</div>
+  </div>
+
+  <!-- ========== ENTERTAINMENT / PARODY MODE ========== -->
+  <div id="wrap-fun">
+    <div class="banner">
+      <span><strong>안내:</strong> 모든 호출부호·주파수·편성표·전문 및 해독 놀이터는 순수 <strong>오락용 창작물</strong>이며 실제 첩보·보안과 무관합니다.</span>
+      <span class="badge badge-fun">오락용 창작물</span>
+    </div>
+
+    <header class="radio-hdr">
+      <div class="hdr-top">
+        <div class="brand">
+          <div class="emblem" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#f0b24a" stroke-width="1.6" stroke-dasharray="3 2"/><circle cx="12" cy="11" r="2.2" fill="#ff704d"/><path d="M12 13.5V19" stroke="#f0b24a" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div>
+            <h1>밤빛 단파 난수방송국</h1>
+            <p>레트로 난수 생성기 &amp; 장난감 스파이 전달책</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap">
+          <div id="onAirPill" class="pill"><span class="dot"></span><span id="onAirText">대기 중 (가상)</span></div>
+          <button type="button" id="audioBtn" class="pill" aria-pressed="false">🔇 효과음 꺼짐</button>
+        </div>
+      </div>
+      <div class="dial">
+        <div class="dial-top">
+          <div><span id="dialFreq" class="freq-big">7,420</span> <span style="color:var(--amber);font-size:.82rem;font-weight:700">kHz (가상)</span></div>
+          <div class="dial-meta">
+            <span>호출부호 <strong id="dialCs">달빛 라디오</strong></span>
+            <span>전문 <strong id="dialNo">제07호</strong></span>
+            <span>난수원 <strong>CSPRNG</strong></span>
+          </div>
+        </div>
+        <div class="dial-scale"><div id="dialNeedle" class="needle"></div></div>
+        <div class="dial-lbls"><span>3,200</span><span>6,260</span><span>9,320</span><span>12,380</span><span>15,440</span><span>18,500 kHz</span></div>
+      </div>
+    </header>
+
+    <nav class="nav" aria-label="오락 모드 메뉴">
+      <button type="button" class="tab active" data-ftab="gen">📻 난수 생성기 (송출실)</button>
+      <button type="button" class="tab" data-ftab="book">📒 스파이 전달책 (수첩)</button>
+      <button type="button" class="tab" data-ftab="info">📜 배경 &amp; 관련 저장소</button>
+    </nav>
+
+    <!-- Fun Tab 1: Generator -->
+    <section id="fsec-gen" class="sec active">
+      <div class="grid2">
+        <aside class="panel">
+          <h2>송출 제어반</h2>
+          <div class="fld">
+            <label>자리수 선택</label>
+            <div class="seg"><button type="button" data-fdig="4">4자리</button><button type="button" class="active" data-fdig="5">5자리</button></div>
+          </div>
+          <div class="fld">
+            <label for="fCount">그룹 수 <span id="fCountVal" class="val">10개</span></label>
+            <input type="range" id="fCount" min="5" max="20" value="10">
+          </div>
+          <div class="fld">
+            <label for="fFreq">가상 단파 주파수 <span id="fFreqVal" class="val">7,420 kHz</span></label>
+            <input type="range" id="fFreq" min="3200" max="18500" step="10" value="7420">
+            <div class="chips">
+              <button type="button" class="chip" data-pf="4810">4,810</button>
+              <button type="button" class="chip" data-pf="7420">7,420</button>
+              <button type="button" class="chip" data-pf="11290">11,290</button>
+              <button type="button" class="chip" data-pf="15680">15,680</button>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="fld"><label for="fCs">호출부호</label><select id="fCs" class="sel"><option>달빛 라디오</option><option>북극성 7호</option><option>솔방울 통신</option><option>은하수 404</option><option>새벽 우체국</option><option>청개구리 본부</option><option>고구마 중계소</option><option>백두산 호빵</option></select></div>
+            <div class="fld"><label for="fNo">전문 번호</label><input type="number" id="fNo" class="inp" min="1" max="99" value="7"></div>
+          </div>
+          <div class="fld"><label for="fCustomCs">호출부호 직접 입력</label><input type="text" id="fCustomCs" class="inp" maxlength="20" placeholder="비워두면 선택값 사용"></div>
+          <div class="fld"><label for="fTime">방송 시각 <button type="button" id="fNowBtn" class="chip">현재 시각</button></label><input type="text" id="fTime" class="inp" maxlength="32"></div>
+          <div class="fld">
+            <label class="chk"><input type="checkbox" id="fOptHdr" checked>머리말 포함 ("지금부터 제OO호 전문...")</label>
+            <label class="chk"><input type="checkbox" id="fOptRep" checked>2회 반복 송출 표시</label>
+            <label class="chk"><input type="checkbox" id="fOptFtr" checked>맺음말 포함 ("이상, 청취를 마칩니다.")</label>
+          </div>
+          <button type="button" id="fGenBtn" class="btn-p">⚡ 새 난수 전문 생성</button>
+          <div class="row2" style="margin-top:7px">
+            <button type="button" id="fRandBtn" class="btn-s">🎲 설정 랜덤</button>
+            <button type="button" id="fChimeBtn" class="btn-s">🔔 차임벨 테스트</button>
+          </div>
+          <button type="button" id="fSimBtn" class="btn-play">▶ 방송 시뮬레이션 재생</button>
+        </aside>
+
+        <main class="paper">
+          <div class="paper-hdr">
+            <div><h2 id="fSheetTitle">가상 난수 전문 · 제07호</h2><p class="paper-sub" id="fSheetSub">CALLSIGN: 달빛 라디오 / SW 7,420 kHz</p></div>
+            <span class="stamp">오락용 창작물</span>
+          </div>
+          <div class="meta-bar">
+            <div><span>호출부호</span><strong id="mCs">달빛 라디오</strong></div>
+            <div><span>가상 주파수</span><strong id="mFreq">7,420 kHz</strong></div>
+            <div><span>구성 (CSPRNG)</span><strong id="mSpec">5자리 × 10그룹</strong></div>
+            <div><span>방송 시각</span><strong id="mTime">-</strong></div>
+          </div>
+          <div class="toolbar">
+            <div class="pills"><button type="button" class="active" data-fview="grid">전문 표</button><button type="button" data-fview="script">낭독 대본</button></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" id="fCopyBtn" class="pbtn">📋 복사</button>
+              <button type="button" id="fModalBtn" class="pbtn acc">🖨 전문 출력 카드</button>
+            </div>
+          </div>
+          <div id="fHdrBox" class="msg-box"></div>
+          <div id="fGridWrap">
+            <div id="fGrid" class="num-grid"></div>
+            <div id="fRepWrap"><div style="text-align:center;color:var(--stamp);font-family:var(--mono);font-size:.76rem;font-weight:700;margin:8px 0">— 제2회 반복 송출 (가상 연출) —</div><div id="fGridRep" class="num-grid"></div></div>
+          </div>
+          <div id="fScriptWrap" style="display:none">
+            <div class="toolbar" style="margin-bottom:6px"><span style="font-size:.78rem;color:var(--muted)">읽기 방식:</span><div class="pills"><button type="button" class="active" data-rstyle="native">통신 읽기 (하나, 둘, 공)</button><button type="button" data-rstyle="sino">한자어 (일, 이, 영)</button></div></div>
+            <div id="fScriptBody" class="script"></div>
+          </div>
+          <div id="fFtrBox" class="msg-box" style="border-left-color:var(--stamp);margin-bottom:0"></div>
+        </main>
+      </div>
+    </section>
+
+    <!-- Fun Tab 2: Spy Dispatch Booklet -->
+    <section id="fsec-book" class="sec">
+      <div class="paper">
+        <div class="paper-hdr"><div><h2>스파이 전달책 (부록 수첩)</h2><p class="paper-sub">밤빛 단파 방송국 · 비공식 장난감 편람</p></div><span class="stamp navy">극비 아님 · 창작물</span></div>
+        <div class="subnav">
+          <button type="button" class="subtab active" data-btab="sched">1. 가상의 편성표</button>
+          <button type="button" class="subtab" data-btab="gloss">2. 읽는 법 &amp; 용어</button>
+          <button type="button" class="subtab" data-btab="toy">3. 장난감 해독 놀이터</button>
+          <button type="button" class="subtab" data-btab="ex">4. 예시 전문 (4편)</button>
+        </div>
+        <div id="bpane-sched" class="pane active"><div class="tbl-wrap"><table class="vt"><thead><tr><th>방송 시각</th><th>호출부호</th><th>주파수</th><th>성격</th><th>메모</th><th>동작</th></tr></thead><tbody id="schedBody"></tbody></table></div></div>
+        <div id="bpane-gloss" class="pane"><div class="cards"><div class="card"><h3>숫자 읽는 법 (0~9)</h3><div id="digGuide" class="digit-grid"></div></div><div class="card"><h3>가상 무선 용어 사전</h3><ul id="glossList" style="margin:0;padding-left:18px;font-size:.85rem"></ul></div></div></div>
+        <div id="bpane-toy" class="pane">
+          <div class="msg-box" style="margin-top:0"><strong>주의:</strong> 단순 시저 문자 이동 놀이입니다. 실제 보안·암호화 용도로 쓰지 마세요. (실무용 난수·해시 생성은 상단 <strong>실무 모드</strong>를 이용하세요.)</div>
+          <div class="toolbar">
+            <div class="pills"><button type="button" class="active" data-cmode="enc">문장 → 5자리 코드</button><button type="button" data-cmode="dec">5자리 코드 → 문장</button></div>
+            <label style="font-size:.82rem;font-weight:700">장난감 열쇠(1~99) <input type="number" id="cKey" class="paper-in" style="width:68px;display:inline-block" min="1" max="99" value="23"></label>
+          </div>
+          <div id="cSamples" class="chips" style="margin-bottom:8px">
+            <button type="button" class="pbtn" data-st="오늘 저녁 떡볶이">오늘 저녁 떡볶이</button>
+            <button type="button" class="pbtn" data-st="우산 챙겨서 나오세요">우산 챙겨서 나오세요</button>
+            <button type="button" class="pbtn" data-st="라면 물 올려놨다">라면 물 올려놨다</button>
+            <button type="button" class="pbtn" data-st="조별과제 PPT 수정됨">조별과제 PPT 수정됨</button>
+          </div>
+          <textarea id="cIn" class="paper-ta">오늘 저녁 떡볶이</textarea>
+          <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap"><button type="button" id="cRun" class="pbtn acc">🔁 변환</button><button type="button" id="cSwap" class="pbtn">⇅ 반대 변환</button><button type="button" id="cCopy" class="pbtn">📋 복사</button><button type="button" id="cSend" class="pbtn">📻 송출실로 보내기</button></div>
+          <div id="cOut" class="codebox"></div>
+          <div id="cHint" style="font-size:.76rem;color:var(--muted);margin-top:4px"></div>
+        </div>
+        <div id="bpane-ex" class="pane"><div id="exGrid" class="cards"></div></div>
+      </div>
+    </section>
+
+    <!-- Fun Tab 3: Background & Related Repo -->
+    <section id="fsec-info" class="sec">
+      <div class="paper">
+        <div class="paper-hdr"><div><h2>배경 설명 &amp; 관련 저장소</h2><p class="paper-sub">문화적 배경 · 오락용 창작 안내</p></div><span class="stamp">안내문</span></div>
+        <div style="font-size:.92rem;line-height:1.7;margin-top:12px">
+          <p>난수방송(Numbers Station)은 단파 라디오로 차임벨 뒤 숫자를 읽어 주는 방송 형식으로, 냉전기와 한반도의 역사적 기억 속에서 대중문화·소설·영화의 레트로 소재로 널리 알려져 있습니다. 본 앱의 <strong>오락·창작 모드</strong>는 그 분위기에서 영감을 받은 가상의 유머 창작물이며, 실제 첩보 운용 정보나 기밀을 포함하지 않습니다.</p>
+          <p>실제 업무·개발·통계 표본 추출·PIN/토큰 생성에 사용할 수 있는 합법적 보안 난수 도구는 상단의 <strong>실무 모드 (CSPRNG)</strong>에 분리해 두었습니다. 모든 난수는 브라우저 표준 <code>window.crypto.getRandomValues</code>와 거부 샘플링(modulo bias 제거)으로 로컬 생성됩니다.</p>
+          <h3 style="font-family:var(--serif);color:var(--navy);margin:14px 0 6px">관련 저장소 (함께 보기)</h3>
+          <p>한글 부호표·체커보드, 사슬덧셈·일회용 난수표, 현대 암호, PNG·WAV 숨기기를 다루는 자매 교육·취미용 Python 프로젝트 <a href="https://github.com/ohhyeongeun/nansu-broadcast" target="_blank" rel="noopener noreferrer" style="color:var(--navy);font-weight:700">ohhyeongeun/nansu-broadcast</a>와 이 저장소(<a href="https://github.com/ohhyeongeun/korean-numbers-station-booklet" target="_blank" rel="noopener noreferrer" style="color:var(--navy);font-weight:700">korean-numbers-station-booklet</a>)를 함께 살펴보실 수 있습니다.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========== PRACTICAL UTILITY MODE ========== -->
+  <div id="wrap-utility" style="display:none">
+    <div class="banner banner-util">
+      <span><strong>실무 모드 (CSPRNG):</strong> 합법적 개발·보안·통계 표본 추출용 난수/토큰 생성기입니다. 100% 브라우저 로컬 실행되며 어떠한 데이터도 전송·저장하지 않습니다.</span>
+      <span class="badge badge-csprng">CSPRNG · ZERO BIAS</span>
+    </div>
+
+    <div class="grid2">
+      <aside class="u-card">
+        <h2>생성 설정</h2>
+        <div class="u-fld">
+          <label>프리셋 선택</label>
+          <div class="u-seg" role="tablist">
+            <button type="button" class="active" data-upreset="groups">숫자·PIN</button>
+            <button type="button" data-upreset="sample">추첨·표본</button>
+            <button type="button" data-upreset="token">고엔트로피 토큰</button>
+          </div>
+        </div>
+
+        <!-- Preset: Numeric Groups / PIN / OTP -->
+        <div id="uopt-groups">
+          <div class="row2">
+            <div class="u-fld"><label for="uGrpLen">자리수 (3~12)</label><input type="number" id="uGrpLen" class="u-in" min="3" max="12" value="6"></div>
+            <div class="u-fld"><label for="uGrpCnt">개수 (1~100)</label><input type="number" id="uGrpCnt" class="u-in" min="1" max="100" value="10"></div>
+          </div>
+          <div class="u-fld"><label for="uGrpSep">구분자</label><select id="uGrpSep" class="u-sel"><option value="\n">줄바꿈</option><option value=" ">공백</option><option value="-">하이픈 (-)</option><option value=", ">쉼표 (, )</option></select></div>
+        </div>
+
+        <!-- Preset: Sampling / Lottery -->
+        <div id="uopt-sample" style="display:none">
+          <div class="row2">
+            <div class="u-fld"><label for="uMin">최솟값</label><input type="number" id="uMin" class="u-in" value="1"></div>
+            <div class="u-fld"><label for="uMax">최댓값</label><input type="number" id="uMax" class="u-in" value="100"></div>
+          </div>
+          <div class="u-fld"><label for="uSampleCnt">추출 개수 (1~200)</label><input type="number" id="uSampleCnt" class="u-in" min="1" max="200" value="10"></div>
+          <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--u-ink);margin-bottom:8px;cursor:pointer"><input type="checkbox" id="uNoDup" checked>중복 제외 (비복원 추출)</label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--u-ink);margin-bottom:10px;cursor:pointer"><input type="checkbox" id="uSort">오름차순 정렬</label>
+        </div>
+
+        <!-- Preset: High-entropy Tokens -->
+        <div id="uopt-token" style="display:none">
+          <div class="u-fld"><label for="uTokFmt">인코딩 형식</label><select id="uTokFmt" class="u-sel"><option value="alnum">모호하지 않은 영숫자 (0/O/1/l/I 제외)</option><option value="hex">Hex (16진수 소문자)</option><option value="b64url">Base64URL (패딩 제외)</option></select></div>
+          <div class="row2">
+            <div class="u-fld"><label for="uTokLen">길이/바이트 (8~128)</label><input type="number" id="uTokLen" class="u-in" min="8" max="128" value="32"></div>
+            <div class="u-fld"><label for="uTokCnt">개수 (1~30)</label><input type="number" id="uTokCnt" class="u-in" min="1" max="30" value="5"></div>
+          </div>
+        </div>
+
+        <button type="button" id="uGenBtn" class="u-btn-p">🔐 CSPRNG 생성</button>
+        <p style="font-size:.74rem;color:var(--u-muted);margin:10px 0 0">모듈로 편향을 없애기 위해 거부 샘플링(rejection sampling)을 적용합니다.</p>
+      </aside>
+
+      <main class="u-card">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <h2 style="margin:0">생성 결과 &amp; 무결성 검증</h2>
+          <div class="no-print" style="display:flex;flex-wrap:wrap;gap:5px">
+            <button type="button" id="uCopyBtn" class="u-btn">📋 복사</button>
+            <button type="button" id="uDlTxt" class="u-btn">TXT</button>
+            <button type="button" id="uDlCsv" class="u-btn">CSV</button>
+            <button type="button" id="uDlJson" class="u-btn">JSON</button>
+            <button type="button" id="uPrintBtn" class="u-btn teal">🖨 인쇄</button>
+          </div>
+        </div>
+
+        <div class="u-stats">
+          <div class="u-stat"><span>난수 출처</span><strong id="uSrc">CSPRNG</strong></div>
+          <div class="u-stat"><span>항목당 엔트로피</span><strong id="uEntItem">-</strong></div>
+          <div class="u-stat"><span>전체 엔트로피</span><strong id="uEntTotal">-</strong></div>
+          <div class="u-stat"><span>생성 시각</span><strong id="uTime">-</strong></div>
+        </div>
+
+        <div id="uOutput" class="u-out"></div>
+
+        <div class="hash-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+            <strong style="font-size:.82rem;color:var(--u-ink)">SHA-256 체크섬 (무결성 확인)</strong>
+            <button type="button" id="uCopyHash" class="u-btn no-print">해시 복사</button>
+          </div>
+          <div id="uHashVal" class="hash-val">계산 중...</div>
+          <div class="no-print" style="margin-top:8px">
+            <input type="text" id="uVerifyIn" class="u-in" placeholder="비교할 SHA-256 해시를 붙여 넣어 일치 여부를 확인하세요">
+            <div id="uVerifyMsg" style="margin-top:4px"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Print Card Modal -->
+<div id="cardModal" class="modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:10px">
+      <strong style="font-family:var(--serif);font-size:1.1rem">전문 출력 카드 미리보기</strong>
+      <div style="display:flex;gap:6px"><button type="button" id="mPrint" class="pbtn acc">인쇄</button><button type="button" id="mClose" class="pbtn">닫기</button></div>
+    </div>
+    <div id="mBody"></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+(function(){
+  'use strict';
+  const CALLSIGNS=['달빛 라디오','북극성 7호','솔방울 통신','은하수 404','새벽 우체국','청개구리 본부','고구마 중계소','백두산 호빵'];
+  const NAT=['공','하나','둘','삼','사','오','육','칠','팔','구'];
+  const SINO=['영','일','이','삼','사','오','육','칠','팔','구'];
+  const SCHED=[
+    {t:'00:15~00:25',c:'달빛 라디오',f:7420,g:'심야 안부 낭독',n:'가상 야식 번호 송출'},
+    {t:'01:00~01:10',c:'북극성 7호',f:11290,g:'레트로 멜로디',n:'오르골 차임벨 3회 후 시작'},
+    {t:'02:05~02:20',c:'솔방울 통신',f:4810,g:'분실물 미스터리',n:'편의점 우산 목격담 연출'},
+    {t:'03:30~03:40',c:'은하수 404',f:15680,g:'새벽 시험기간',n:'과제 응원용 무작위 숫자'},
+    {t:'04:45~04:55',c:'새벽 우체국',f:6350,g:'기상 알람 대용',n:'가상 기상 신호'}
+  ];
+  const GLOSS=[
+    ['전문(電文)','라디오로 전하는 가상의 숫자 묶음.'],
+    ['호출부호','방송국을 구분하는 재미있는 별명.'],
+    ['수신 양호','잡음 속에서도 숫자가 잘 들린다는 인사.'],
+    ['2회 반복','받아 적기 쉽게 같은 숫자를 두 번 읽는 연출.'],
+    ['밤참 지령','밤 10시 이후 라면이 떠오르는 현상.']
+  ];
+  const EX=[
+    {no:7,title:'잊어버린 우산',cs:'솔방울 통신',f:4810,g:['03107','40912','88205','11420','77019'],d:'어제 편의점 앞 우산꽂이에 투명 장우산 두고 옴. 퇴근길에 챙길 것.'},
+    {no:14,title:'심야 한강 라면',cs:'달빛 라디오',f:7420,g:['22014','50983','11027','64008','99130'],d:'밤 11시 라면에는 계란 반숙과 대파 송송이 국룰.'},
+    {no:29,title:'조별과제 비상',cs:'은하수 404',f:15680,g:['40429','10080','72115','33904','00812'],d:'발표 전날 PPT 글꼴이 굴림체로 바뀌었다. 폰트 포함 재저장 요청.'},
+    {no:42,title:'주인님 간식 보급',cs:'고구마 중계소',f:9240,g:['55420','19201','73044','20891','61003'],d:'고양이가 밥그릇 비었다고 우는 중. 참치맛 간식 2개 즉시 지급.'}
+  ];
+  const UNAMBIG='23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+
+  // ---------- CSPRNG with Rejection Sampling (no modulo bias) ----------
+  function hasCSPRNG(){return !!(window.crypto&&window.crypto.getRandomValues);}
+  function randUint32(){
+    if(hasCSPRNG()){const a=new Uint32Array(1);window.crypto.getRandomValues(a);return a[0];}
+    return Math.floor(Math.random()*0x100000000);
+  }
+  function randInt(max){
+    // uniform integer in [0, max) via rejection sampling
+    const range=0x100000000;
+    const limit=range-(range%max);
+    let r;
+    do{r=randUint32();}while(r>=limit);
+    return r%max;
+  }
+  function randDigits(len){
+    let s='';for(let i=0;i<len;i++)s+=String(randInt(10));return s;
+  }
+  function randBytes(n){
+    const b=new Uint8Array(n);
+    if(hasCSPRNG())window.crypto.getRandomValues(b);
+    else for(let i=0;i<n;i++)b[i]=Math.floor(Math.random()*256);
+    return b;
+  }
+  function toHex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
+  function toB64Url(bytes){
+    let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  async function sha256Hex(str){
+    if(window.crypto&&window.crypto.subtle){
+      const buf=new TextEncoder().encode(str);
+      const digest=await window.crypto.subtle.digest('SHA-256',buf);
+      return toHex(new Uint8Array(digest));
+    }
+    return '이 브라우저 환경에서는 Web Crypto subtle SHA-256을 지원하지 않습니다.';
+  }
+
+  const $=id=>document.getElementById(id);
+  const p2=n=>String(n).padStart(2,'0');
+  const fmtF=f=>Number(f).toLocaleString('ko-KR');
+  const nowStr=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())} KST`;};
+  function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2000);}
+  function copyText(txt,msg){
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast(msg||'복사되었습니다.'),()=>fbCopy(txt,msg));
+    else fbCopy(txt,msg);
+  }
+  function fbCopy(txt,msg){
+    const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast(msg||'복사되었습니다.');}catch(e){toast('복사 실패: 직접 선택해 복사하세요.');}
+    document.body.removeChild(ta);
+  }
+  function downloadFile(name,content,mime){
+    const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),500);
+  }
+
+  // ---------- Fun Mode State & Audio ----------
+  const fs={digits:5,count:10,freq:7420,cs:'달빛 라디오',custom:'',no:7,time:'',hdr:true,rep:true,ftr:true,view:'grid',rstyle:'native',groups:[],audio:false,playing:false,timer:null,idx:-1,cmode:'enc'};
+  let actx=null,stNode=null;
+  function ensureAC(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;actx=new C();}if(actx.state==='suspended')actx.resume().catch(()=>{});return actx;}
+  function startStatic(){const c=ensureAC();if(!c||stNode)return;const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);let last=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;d[i]=(last+0.04*w)/1.04;last=d[i];d[i]*=1.7;}const src=c.createBufferSource();src.buffer=buf;src.loop=true;const flt=c.createBiquadFilter();flt.type='bandpass';flt.frequency.value=1100;const g=c.createGain();g.gain.value=0.025;src.connect(flt);flt.connect(g);g.connect(c.destination);src.start();stNode=src;}
+  function stopStatic(){if(stNode){try{stNode.stop();stNode.disconnect();}catch(e){}stNode=null;}}
+  function chime(){const c=ensureAC();if(!c)return;const now=c.currentTime;[523.25,659.25,783.99].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f,now+i*.2);g.gain.setValueAtTime(.0001,now+i*.2);g.gain.exponentialRampToValueAtTime(.07,now+i*.2+.03);g.gain.exponentialRampToValueAtTime(.0001,now+i*.2+.34);o.connect(g);g.connect(c.destination);o.start(now+i*.2);o.stop(now+i*.2+.36);});}
+  function beep(p){if(!fs.audio)return;const c=ensureAC();if(!c)return;const o=c.createOscillator(),g=c.createGain(),now=c.currentTime;o.type='triangle';o.frequency.value=p||840;g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.04,now+.015);g.gain.exponentialRampToValueAtTime(.0001,now+.12);o.connect(g);g.connect(c.destination);o.start(now);o.stop(now+.14);}
+
+  const curCs=()=>fs.custom.trim()||fs.cs;
+  const toPhon=(g,st)=>g.split('').map(ch=>(st==='sino'?SINO:NAT)[+ch]).join(', ');
+  function genFunGroups(){fs.groups=Array.from({length:fs.count},()=>randDigits(fs.digits));}
+  function buildFunText(){
+    const lines=[`[오락용 창작물] 밤빛 단파 난수방송국 · 제${p2(fs.no)}호`,`호출부호: ${curCs()} | 가상 주파수: ${fmtF(fs.freq)} kHz | 시각: ${fs.time}`,`구성: ${fs.digits}자리 × ${fs.groups.length}그룹 (CSPRNG)`,''];
+    if(fs.hdr)lines.push(`여기는 가상의 방송국 ${curCs()}입니다. 지금부터 제${p2(fs.no)}호 오락용 전문을 보내겠습니다.`);
+    if(fs.view==='script')fs.groups.forEach((g,i)=>lines.push(`${p2(i+1)}. ${g} → ${toPhon(g,fs.rstyle)}`));
+    else{for(let i=0;i<fs.groups.length;i+=5)lines.push(fs.groups.slice(i,i+5).join('  '));if(fs.rep){lines.push('','[2회 반복]');for(let i=0;i<fs.groups.length;i+=5)lines.push(fs.groups.slice(i,i+5).join('  '));}}
+    if(fs.ftr)lines.push('',`이상으로 제${p2(fs.no)}호 가상 방송을 마칩니다.`);
+    return lines.join('\n');
+  }
+  function fillGrid(cont,arr){
+    cont.textContent='';
+    arr.forEach((g,i)=>{const d=document.createElement('div');d.className='cell';const s=document.createElement('small');s.textContent=p2(i+1)+'번';const b=document.createElement('strong');b.textContent=g;d.append(s,b);cont.appendChild(d);});
+  }
+  function renderFun(){
+    const pct=((Math.max(3200,Math.min(18500,fs.freq))-3200)/(18500-3200))*100;
+    $('dialNeedle').style.left=pct.toFixed(1)+'%';
+    $('dialFreq').textContent=fmtF(fs.freq);$('fFreqVal').textContent=fmtF(fs.freq)+' kHz';
+    $('dialCs').textContent=curCs();$('dialNo').textContent='제'+p2(fs.no)+'호';
+    $('fSheetTitle').textContent=`가상 난수 전문 · 제${p2(fs.no)}호`;
+    $('fSheetSub').textContent=`CALLSIGN: ${curCs()} / SW ${fmtF(fs.freq)} kHz`;
+    $('mCs').textContent=curCs();$('mFreq').textContent=fmtF(fs.freq)+' kHz';$('mSpec').textContent=`${fs.digits}자리 × ${fs.groups.length}그룹`;$('mTime').textContent=fs.time;
+    $('fHdrBox').style.display=fs.hdr?'block':'none';
+    $('fHdrBox').textContent=`여기는 가상의 방송국 ${curCs()}입니다. 지금부터 제${p2(fs.no)}호 오락용 난수 전문을 보내겠습니다.`;
+    $('fFtrBox').style.display=fs.ftr?'block':'none';
+    $('fFtrBox').textContent=fs.rep?'중요하니 다시 한 번 불러드렸습니다. 이상, 청취를 마칩니다.':'이상, 제'+p2(fs.no)+'호 가상 방송을 마칩니다.';
+    fillGrid($('fGrid'),fs.groups);
+    $('fRepWrap').style.display=fs.rep?'block':'none';
+    if(fs.rep)fillGrid($('fGridRep'),fs.groups);
+    const sb=$('fScriptBody');sb.textContent='';
+    fs.groups.forEach((g,i)=>{const p=document.createElement('p');p.setAttribute('data-gi',i);p.textContent=`[${p2(i+1)}] ${toPhon(g,fs.rstyle)}`;sb.appendChild(p);});
+    $('fGridWrap').style.display=fs.view==='grid'?'block':'none';
+    $('fScriptWrap').style.display=fs.view==='script'?'block':'none';
+  }
+  function stopSim(){clearInterval(fs.timer);fs.timer=null;fs.playing=false;fs.idx=-1;$('onAirPill').classList.remove('air');$('onAirText').textContent='대기 중 (가상)';$('fSimBtn').classList.remove('playing');$('fSimBtn').textContent='▶ 방송 시뮬레이션 재생';hi(-1);}
+  function hi(idx){$('fGrid').querySelectorAll('.cell').forEach((c,i)=>c.classList.toggle('speaking',i===idx));$('fScriptBody').querySelectorAll('p').forEach(p=>p.classList.toggle('speaking',+p.getAttribute('data-gi')===idx));}
+  function toggleSim(){
+    if(fs.playing){stopSim();return;}
+    fs.playing=true;fs.idx=0;$('onAirPill').classList.add('air');$('onAirText').textContent='ON AIR (가상)';$('fSimBtn').classList.add('playing');$('fSimBtn').textContent='⏹ 시뮬레이션 정지';
+    if(fs.audio)chime();hi(0);beep(820);
+    fs.timer=setInterval(()=>{fs.idx++;if(fs.idx>=fs.groups.length){stopSim();if(fs.audio)chime();toast('가상 송출을 마쳤습니다.');return;}hi(fs.idx);beep(780+(fs.idx%3)*60);},680);
+  }
+  function renderBooklet(){
+    const tb=$('schedBody');tb.textContent='';
+    SCHED.forEach(r=>{
+      const tr=document.createElement('tr');
+      [r.t,r.c,fmtF(r.f)+' kHz',r.g,r.n].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+      const td=document.createElement('td'),b=document.createElement('button');b.className='pbtn';b.textContent='맞추기';
+      b.onclick=()=>{fs.cs=r.c;fs.custom='';$('fCs').value=r.c;$('fCustomCs').value='';fs.freq=r.f;$('fFreq').value=r.f;renderFun();switchFTab('gen');toast(`${r.c} (${fmtF(r.f)} kHz)로 맞췄습니다.`);};
+      td.appendChild(b);tr.appendChild(td);tb.appendChild(tr);
+    });
+    const dg=$('digGuide');dg.textContent='';
+    for(let i=0;i<10;i++){const d=document.createElement('div');d.className='digit-it';const n=document.createElement('span');n.className='dnum';n.textContent=i;const t=document.createElement('span');t.textContent=`${NAT[i]} / ${SINO[i]}`;d.append(n,t);dg.appendChild(d);}
+    const gl=$('glossList');gl.textContent='';
+    GLOSS.forEach(([k,v])=>{const li=document.createElement('li');const s=document.createElement('strong');s.textContent=k+': ';li.append(s,document.createTextNode(v));gl.appendChild(li);});
+    const eg=$('exGrid');eg.textContent='';
+    EX.forEach(e=>{
+      const c=document.createElement('div');c.className='card';
+      const h=document.createElement('h3');h.textContent=`제${p2(e.no)}호 · ${e.title}`;
+      const m=document.createElement('div');m.style.cssText='font-size:.74rem;color:#5c5246;font-family:var(--mono)';m.textContent=`${e.cs} / ${fmtF(e.f)} kHz`;
+      const cb=document.createElement('div');cb.className='codebox';cb.textContent=e.g.join('  ');
+      const rv=document.createElement('div');rv.className='reveal';rv.textContent='해독문: '+e.d;
+      const rw=document.createElement('div');rw.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+      const b1=document.createElement('button');b1.className='pbtn';b1.textContent='🔍 해독문 보기';b1.onclick=()=>{const o=rv.classList.toggle('open');b1.textContent=o?'접기':'🔍 해독문 보기';};
+      const b2=document.createElement('button');b2.className='pbtn acc';b2.textContent='📻 불러오기';b2.onclick=()=>{stopSim();fs.custom=e.cs;$('fCustomCs').value=e.cs;fs.freq=e.f;$('fFreq').value=e.f;fs.no=e.no;$('fNo').value=e.no;fs.digits=5;fs.count=e.g.length;fs.groups=e.g.slice();renderFun();switchFTab('gen');};
+      rw.append(b1,b2);c.append(h,m,cb,rv,rw);eg.appendChild(c);
+    });
+  }
+  function runToy(){
+    const k=Math.max(1,Math.min(99,parseInt($('cKey').value,10)||23));$('cKey').value=k;
+    const shift=k*37+19,inp=$('cIn').value;
+    if(fs.cmode==='enc'){
+      const out=[...inp].map(ch=>String((ch.charCodeAt(0)+shift)%65536).padStart(5,'0'));
+      $('cOut').textContent=out.join(' ')||'(문장을 입력하세요)';
+      $('cHint').textContent=`열쇠 ${k}번 → ${out.length}개 5자리 그룹 (단순 장난감 치환)`;
+    }else{
+      const toks=inp.trim().split(/[\s,]+/).filter(Boolean);
+      const out=toks.filter(t=>/^\d{1,5}$/.test(t)).map(t=>String.fromCharCode((parseInt(t,10)-shift+655360)%65536)).join('');
+      $('cOut').textContent=out||'(유효한 숫자 코드가 없습니다)';
+      $('cHint').textContent=`열쇠 ${k}번으로 복원 완료`;
+    }
+  }
+  function switchFTab(name){
+    document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.ftab===name));
+    document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('active',s.id==='fsec-'+name));
+  }
+
+  // ---------- Utility Mode (CSPRNG + Entropy + SHA-256 + Exports) ----------
+  const us={preset:'groups',items:[],raw:'',hash:'',entItem:0,entTotal:0,time:''};
+  async function generateUtility(){
+    const preset=us.preset;
+    let items=[],entItem=0;
+    if(preset==='groups'){
+      const len=Math.max(3,Math.min(12,parseInt($('uGrpLen').value,10)||6));
+      const cnt=Math.max(1,Math.min(100,parseInt($('uGrpCnt').value,10)||10));
+      const sep=$('uGrpSep').value==='\\n'?'\n':$('uGrpSep').value;
+      $('uGrpLen').value=len;$('uGrpCnt').value=cnt;
+      for(let i=0;i<cnt;i++)items.push(randDigits(len));
+      entItem=len*Math.log2(10);
+      us.raw=items.join(sep);
+      us.entTotal=entItem*cnt;
+    }else if(preset==='sample'){
+      let mn=parseInt($('uMin').value,10),mx=parseInt($('uMax').value,10);
+      if(!Number.isFinite(mn))mn=1;if(!Number.isFinite(mx))mx=100;
+      if(mn>mx){const tmp=mn;mn=mx;mx=tmp;}
+      const pop=mx-mn+1;
+      let cnt=Math.max(1,Math.min(200,parseInt($('uSampleCnt').value,10)||10));
+      const nodup=$('uNoDup').checked;
+      if(nodup&&cnt>pop){cnt=pop;$('uSampleCnt').value=cnt;toast(`중복 제외 시 최대 ${pop}개까지 추출 가능합니다.`);}
+      if(nodup){
+        const pool=[];for(let v=mn;v<=mx;v++)pool.push(v);
+        for(let i=0;i<cnt;i++){const j=i+randInt(pool.length-i);const tmp=pool[i];pool[i]=pool[j];pool[j]=tmp;}
+        items=pool.slice(0,cnt);
+      }else{
+        for(let i=0;i<cnt;i++)items.push(mn+randInt(pop));
+      }
+      if($('uSort').checked)items.sort((a,b)=>a-b);
+      items=items.map(String);
+      entItem=Math.log2(pop);
+      us.entTotal=nodup?Math.log2(pop)*Math.min(cnt,1)+(cnt>1?Array.from({length:cnt-1},(_,k)=>Math.log2(Math.max(1,pop-1-k))).reduce((a,b)=>a+b,0):0):entItem*cnt;
+      us.raw=items.join(', ');
+    }else{
+      const fmt=$('uTokFmt').value;
+      const len=Math.max(8,Math.min(128,parseInt($('uTokLen').value,10)||32));
+      const cnt=Math.max(1,Math.min(30,parseInt($('uTokCnt').value,10)||5));
+      $('uTokLen').value=len;$('uTokCnt').value=cnt;
+      for(let i=0;i<cnt;i++){
+        if(fmt==='hex'){items.push(toHex(randBytes(len)));}
+        else if(fmt==='b64url'){items.push(toB64Url(randBytes(len)));}
+        else{let s='';for(let j=0;j<len;j++)s+=UNAMBIG[randInt(UNAMBIG.length)];items.push(s);}
+      }
+      entItem=fmt==='alnum'?len*Math.log2(UNAMBIG.length):len*8;
+      us.entTotal=entItem*cnt;
+      us.raw=items.join('\n');
+    }
+    us.items=items;us.entItem=entItem;us.time=nowStr();
+    $('uSrc').textContent=hasCSPRNG()?'CSPRNG (crypto)':'Fallback RNG';
+    $('uEntItem').textContent=entItem.toFixed(1)+' bits';
+    $('uEntTotal').textContent=us.entTotal.toFixed(1)+' bits';
+    $('uTime').textContent=us.time;
+    $('uOutput').textContent=us.raw;
+    $('uHashVal').textContent='계산 중...';
+    const h=await sha256Hex(us.raw);
+    us.hash=h;$('uHashVal').textContent=h;
+    verifyHash();
+  }
+  function verifyHash(){
+    const v=$('uVerifyIn').value.trim().toLowerCase();
+    const m=$('uVerifyMsg');
+    if(!v){m.textContent='';return;}
+    if(v===us.hash.toLowerCase()){m.className='verify-ok';m.textContent='✓ 체크섬이 정확히 일치합니다.';}
+    else{m.className='verify-bad';m.textContent='✕ 체크섬이 일치하지 않습니다.';}
+  }
+
+  // ---------- Event Wiring ----------
+  document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{
+    const m=b.dataset.mode;
+    document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('active',x===b));
+    document.body.classList.toggle('mode-utility',m==='utility');
+    document.body.classList.toggle('mode-fun',m==='fun');
+    $('wrap-fun').style.display=m==='fun'?'block':'none';
+    $('wrap-utility').style.display=m==='utility'?'block':'none';
+    if(m==='utility'){stopSim();if(!us.raw)generateUtility();}
+  });
+  document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchFTab(b.dataset.ftab));
+  document.querySelectorAll('.subtab').forEach(b=>b.onclick=()=>{
+    const n=b.dataset.btab;
+    document.querySelectorAll('.subtab').forEach(x=>x.classList.toggle('active',x===b));
+    document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('active',p.id==='bpane-'+n));
+  });
+  $('audioBtn').onclick=()=>{
+    fs.audio=!fs.audio;$('audioBtn').classList.toggle('on',fs.audio);$('audioBtn').setAttribute('aria-pressed',String(fs.audio));
+    if(fs.audio){$('audioBtn').textContent='🔊 효과음 켜짐';startStatic();chime();}
+    else{$('audioBtn').textContent='🔇 효과음 꺼짐';stopStatic();}
+  };
+  document.querySelectorAll('[data-fdig]').forEach(b=>b.onclick=()=>{stopSim();fs.digits=+b.dataset.fdig;document.querySelectorAll('[data-fdig]').forEach(x=>x.classList.toggle('active',x===b));genFunGroups();renderFun();});
+  $('fCount').oninput=()=>{stopSim();fs.count=+$('fCount').value;$('fCountVal').textContent=fs.count+'개';genFunGroups();renderFun();};
+  $('fFreq').oninput=()=>{fs.freq=+$('fFreq').value;renderFun();};
+  document.querySelectorAll('[data-pf]').forEach(b=>b.onclick=()=>{fs.freq=+b.dataset.pf;$('fFreq').value=fs.freq;renderFun();beep(900);});
+  $('fCs').onchange=()=>{fs.cs=$('fCs').value;renderFun();};
+  $('fCustomCs').oninput=()=>{fs.custom=$('fCustomCs').value;renderFun();};
+  $('fNo').oninput=()=>{const v=parseInt($('fNo').value,10);if(v>=1&&v<=99){fs.no=v;renderFun();}};
+  $('fTime').oninput=()=>{fs.time=$('fTime').value;$('mTime').textContent=fs.time;};
+  $('fNowBtn').onclick=()=>{fs.time=nowStr();$('fTime').value=fs.time;renderFun();};
+  $('fOptHdr').onchange=()=>{fs.hdr=$('fOptHdr').checked;renderFun();};
+  $('fOptRep').onchange=()=>{fs.rep=$('fOptRep').checked;renderFun();};
+  $('fOptFtr').onchange=()=>{fs.ftr=$('fOptFtr').checked;renderFun();};
+  $('fGenBtn').onclick=()=>{stopSim();fs.time=nowStr();$('fTime').value=fs.time;genFunGroups();renderFun();beep(880);toast('새 가상 난수 전문 생성 완료');};
+  $('fRandBtn').onclick=()=>{stopSim();fs.cs=CALLSIGNS[randInt(CALLSIGNS.length)];fs.custom='';fs.freq=3200+randInt(1531)*10;fs.no=1+randInt(99);fs.count=5+randInt(16);fs.digits=randInt(2)?5:4;fs.time=nowStr();$('fCs').value=fs.cs;$('fCustomCs').value='';$('fFreq').value=fs.freq;$('fNo').value=fs.no;$('fCount').value=fs.count;$('fCountVal').textContent=fs.count+'개';$('fTime').value=fs.time;document.querySelectorAll('[data-fdig]').forEach(x=>x.classList.toggle('active',+x.dataset.fdig===fs.digits));genFunGroups();renderFun();};
+  $('fChimeBtn').onclick=()=>chime();
+  $('fSimBtn').onclick=toggleSim;
+  document.querySelectorAll('[data-fview]').forEach(b=>b.onclick=()=>{fs.view=b.dataset.fview;document.querySelectorAll('[data-fview]').forEach(x=>x.classList.toggle('active',x===b));renderFun();});
+  document.querySelectorAll('[data-rstyle]').forEach(b=>b.onclick=()=>{fs.rstyle=b.dataset.rstyle;document.querySelectorAll('[data-rstyle]').forEach(x=>x.classList.toggle('active',x===b));renderFun();});
+  $('fCopyBtn').onclick=()=>copyText(buildFunText(),'난수 전문 복사 완료');
+  $('fModalBtn').onclick=()=>{const b=$('mBody');b.textContent='';const h=document.createElement('p');h.style.fontFamily='var(--mono)';h.style.fontSize='.82rem';h.textContent=`[오락용 창작물] ${curCs()} | ${fmtF(fs.freq)} kHz | 제${p2(fs.no)}호 | ${fs.time}`;const g=document.createElement('div');g.className='num-grid';fillGrid(g,fs.groups);b.append(h,g);$('cardModal').classList.add('open');};
+  $('mClose').onclick=()=>$('cardModal').classList.remove('open');
+  $('mPrint').onclick=()=>{$('cardModal').classList.remove('open');setTimeout(()=>window.print(),80);};
+  // Toy cipher
+  document.querySelectorAll('[data-cmode]').forEach(b=>b.onclick=()=>{fs.cmode=b.dataset.cmode;document.querySelectorAll('[data-cmode]').forEach(x=>x.classList.toggle('active',x===b));$('cSamples').style.display=fs.cmode==='enc'?'flex':'none';runToy();});
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{$('cIn').value=b.dataset.st;runToy();});
+  $('cRun').onclick=runToy;$('cIn').oninput=runToy;$('cKey').oninput=runToy;
+  $('cSwap').onclick=()=>{const o=$('cOut').textContent.trim();if(!o||o.startsWith('('))return;fs.cmode=fs.cmode==='enc'?'dec':'enc';document.querySelectorAll('[data-cmode]').forEach(x=>x.classList.toggle('active',x.dataset.cmode===fs.cmode));$('cSamples').style.display=fs.cmode==='enc'?'flex':'none';$('cIn').value=o;runToy();};
+  $('cCopy').onclick=()=>copyText($('cOut').textContent.trim(),'변환 결과 복사 완료');
+  $('cSend').onclick=()=>{const t=$('cOut').textContent.trim().split(/\s+/).filter(x=>/^\d{5}$/.test(x));if(!t.length){toast('5자리 코드가 없습니다.');return;}fs.digits=5;fs.count=Math.min(20,t.length);fs.groups=t.slice(0,20);renderFun();switchFTab('gen');toast('송출실로 불러왔습니다.');};
+  // Utility
+  document.querySelectorAll('[data-upreset]').forEach(b=>b.onclick=()=>{us.preset=b.dataset.upreset;document.querySelectorAll('[data-upreset]').forEach(x=>x.classList.toggle('active',x===b));['groups','sample','token'].forEach(k=>$('uopt-'+k).style.display=k===us.preset?'block':'none');generateUtility();});
+  $('uGenBtn').onclick=generateUtility;
+  $('uVerifyIn').oninput=verifyHash;
+  $('uCopyBtn').onclick=()=>copyText(us.raw,'결과가 복사되었습니다.');
+  $('uCopyHash').onclick=()=>copyText(us.hash,'SHA-256 해시가 복사되었습니다.');
+  $('uDlTxt').onclick=()=>downloadFile('csprng_output.txt',us.raw+`\n\n# SHA-256: ${us.hash}\n# Generated: ${us.time}\n`,'text/plain;charset=utf-8');
+  $('uDlCsv').onclick=()=>{const rows=['index,value',...us.items.map((v,i)=>`${i+1},"${String(v).replace(/"/g,'""')}"`)];downloadFile('csprng_output.csv','\uFEFF'+rows.join('\n'),'text/csv;charset=utf-8');};
+  $('uDlJson').onclick=()=>downloadFile('csprng_output.json',JSON.stringify({source:hasCSPRNG()?'CSPRNG':'fallback',preset:us.preset,generated_at:us.time,entropy_bits_per_item:+us.entItem.toFixed(2),entropy_bits_total:+us.entTotal.toFixed(2),sha256:us.hash,items:us.items},null,2),'application/json;charset=utf-8');
+  $('uPrintBtn').onclick=()=>window.print();
+
+  // Init
+  fs.time=nowStr();$('fTime').value=fs.time;
+  genFunGroups();renderFun();renderBooklet();runToy();
+})();
+</script>
+</body>
+</html>
