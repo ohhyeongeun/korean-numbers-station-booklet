@@ -52,7 +52,8 @@ with tempfile.TemporaryDirectory() as scratch, sync_playwright() as p:
     assert Path(captured.value.path()).read_bytes() == note.encode()
     page.locator('[data-mode=history]').click()
     expect(page.locator('#wrap-history article')).to_have_count(2)
-    expect(page.locator('#wrap-history a')).to_have_count(4)
+    expect(page.locator('#wrap-history a')).to_have_count(12)
+    expect(page.locator('#wrap-history a[href^="https://www.youtube.com/watch?"]')).to_have_count(5)
     assert page.evaluate('document.documentElement.scrollWidth === innerWidth')
     page.locator('[data-mode=vault]').click()
     expect(page.locator('#vSave')).not_to_be_visible()
@@ -61,6 +62,28 @@ with tempfile.TemporaryDirectory() as scratch, sync_playwright() as p:
     if not local:
         page.locator('#fSpeakBtn').click()
         expect(page.locator('#ttsStatus')).to_contain_text('찾지 못했습니다')
+    page.locator('#sdrReveal').click()
+    expect(page.locator('#sdrStatus')).to_contain_text('먼저 주파수')
+    page.locator('#sdrNumber').fill('7420')
+    page.locator('#sdrNumber').press('Tab')
+    expect(page.locator('#sdrRead')).to_contain_text('동조 완료')
+    page.locator('#sdrNoise').check()
+    for kind in ['position','code','verse']:
+        page.locator('#sdrKind').select_option(kind)
+        page.locator('#sdrReveal').click()
+        rows = [l.split()[1:] for l in page.locator('#sdrCaption').inner_text().splitlines()]
+        assert rows[0][1][1] == rows[1][1][3] == '·'
+        merged = [''.join(y if x=='·' else x for x,y in zip(a,b)) for a,b in zip(*rows)]
+        book = page.locator('#sdrBook li').all_text_contents()
+        if kind=='position':
+            answer = [next(s.split(': ')[1] for s in book if s.startswith(f'p.{t[:3]} · {int(t[3:])}번:')) for t in merged]
+        elif kind=='code':
+            answer = [next(s.split(': ')[1] for s in book if s.startswith(t+':')) for t in merged]
+        else:
+            answer = [next(s.split(': ')[1].split()[int(t[4])-1] for s in book if s.startswith(f'{int(t[:2])}장 {int(t[2:4])}절:')) for t in merged]
+        page.locator('#sdrAnswer').fill(' '.join(answer))
+        page.locator('#sdrCheck').click()
+        expect(page.locator('#sdrFeedback')).to_contain_text('정답입니다')
     assert not errors and not network,(errors,network)
 
     tts = browser.new_page()

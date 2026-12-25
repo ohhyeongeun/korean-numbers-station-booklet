@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YqFt+vIJYM1GmjtAzKYBG5KFh4st0/tG2/IwKo55s74=' 'sha256-Tlcw3VN1RRSsnROdffXw5R6p0jPV0RZJpQM6VjRdpqg='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YqFt+vIJYM1GmjtAzKYBG5KFh4st0/tG2/IwKo55s74=' 'sha256-Y96Z0aega6C9WXOyeM8ZIo0LuzU2d0gNvQcwmqS2JnA='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>밤빛 단파 난수방송국 · 실무용 CSPRNG 난수 도구</title>
@@ -25,6 +25,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mode-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:rgba(20,16,13,.88);border:1px solid #4a3f34;border-radius:12px;padding:8px 12px;margin-bottom:12px;color:#f3ead8}
 body.mode-utility .mode-bar{background:#16202a;border-color:#2b3b4b}
 .mode-switch{display:inline-flex;gap:4px;background:#0e0c0a;padding:3px;border-radius:999px;border:1px solid #3f352c}
+.mode-switch{flex-wrap:wrap}
+#sdrScope{width:100%;height:auto;background:#081624;border-radius:7px} #sdrCaption{white-space:pre-wrap;padding:8px;background:#191f24;color:#fff} #sdrBook{columns:2;padding-left:20px}
 .mode-btn{border:none;background:transparent;color:#c9bba3;font-size:.84rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;transition:.16s}
 .mode-btn.active[data-mode="fun"]{background:var(--amber);color:#1f160c}
 .mode-btn.active:not([data-mode="fun"]){background:#3b82f6;color:#fff}
@@ -171,7 +173,7 @@ table.vt th{background:var(--paper2);font-weight:800}
       <button type="button" class="mode-btn active" aria-pressed="true" data-mode="fun">📻 오락·창작 모드</button>
       <button type="button" class="mode-btn" aria-pressed="false" data-mode="utility">난수 도구</button>
       <button type="button" class="mode-btn" aria-pressed="false" data-mode="vault">파일 암호화</button>
-      <button type="button" class="mode-btn" aria-pressed="false" data-mode="history">남북 방송 기록</button>
+      <button type="button" class="mode-btn" aria-pressed="false" data-mode="history">세계 방송 기록</button>
     </div>
     <div class="mode-note">100% 브라우저 로컬 실행 · 외부 통신 및 비밀값 저장 없음</div>
   </div>
@@ -293,7 +295,31 @@ table.vt th{background:var(--paper2);font-weight:800}
           <div id="fFtrBox" class="msg-box" style="border-left-color:var(--stamp);margin-bottom:0"></div>
         </main>
       </div>
-    </section>
+            <section class="panel" id="sdrLab" aria-labelledby="sdrTitle">
+          <h2 id="sdrTitle">가상 단파 수신기</h2>
+          <p>스펙트럼에서 밝은 봉우리를 찾고, 수신 주파수를 직접 맞춰 보세요. 실제 전파가 아닌 실습 신호입니다.</p>
+          <canvas id="sdrScope" width="512" height="156" aria-label="가상 주파수 스펙트럼과 워터폴">아래 상태 문구에서도 수신 강도를 확인할 수 있습니다.</canvas>
+          <p class="dial-lbls" style="color:inherit"><span>3,200</span><span>7,025</span><span>10,850</span><span>14,675</span><span>18,500 kHz</span></p>
+          <p id="sdrRead"></p>
+          <div class="fld"><label for="sdrTune">수신 주파수 조정</label><input id="sdrTune" type="range" min="3200" max="18500" step="10" value="7000"></div>
+          <div class="row2">
+            <div class="fld"><label for="sdrNumber">주파수 직접 입력 (kHz)</label><input id="sdrNumber" type="number" class="inp" min="3200" max="18500" step="10" value="7000"></div>
+            <div class="fld"><label for="sdrKind">연습 유형</label><select id="sdrKind" class="sel"><option value="position">책의 위치로 찾기</option><option value="code">코드표에서 찾기</option><option value="verse">가상 본문의 장·절로 찾기</option></select></div>
+          </div>
+          <label class="chk"><input type="checkbox" id="sdrNoise">간헐 잡음: 반복할 때 다른 자리 가리기</label>
+          <div class="chips">
+            <button class="pbtn" id="sdrNew" type="button">새 가상 신호</button>
+            <button class="pbtn" id="sdrPlay" type="button">수신 전문 듣기</button>
+            <button class="pbtn" id="sdrReveal" type="button" aria-pressed="false">접근성 자막 보기</button>
+          </div>
+          <p id="sdrStatus" role="status"></p>
+          <pre id="sdrCaption" hidden></pre>
+          <details><summary>가상 책·코드표 펼치기</summary><p id="sdrKeyHelp"></p><ul id="sdrBook"></ul></details>
+          <div class="fld"><label for="sdrAnswer">찾은 단어를 순서대로 입력</label><input id="sdrAnswer" class="inp" maxlength="90" autocomplete="off" placeholder="예: 모래 우산 전구"></div>
+          <button class="pbtn" id="sdrCheck" type="button">답 확인</button>
+          <p id="sdrFeedback" role="status"></p>
+        </section>
+</section>
 
     <!-- Fun Tab 2: Spy Dispatch Booklet -->
     <section id="fsec-book" class="sec">
@@ -443,22 +469,32 @@ table.vt th{background:var(--paper2);font-weight:800}
   </section>
 
   <section id="wrap-history" class="u-card" hidden aria-labelledby="history-title">
-    <h2 id="history-title">남북 난수방송 기록</h2>
-    <p>공개 보도와 청취 기록을 보는 곳입니다. 현재 송신 상태나 운영 주체를 확정하지 않으며, 실시간 수신·복호화와 연결하지 않습니다. 이 사이트의 가상 전문과 음성은 역사 자료가 아닙니다.</p>
+    <h2 id="history-title">세계를 돌며 듣는 난수방송 기록</h2>
+    <p>공개 보도와 청취 기록을 보는 곳입니다. 현재 송신 상태나 운영 주체를 확정하지 않으며, 실시간 수신·복호화와 연결하지 않습니다. 이 사이트의 가상 전문과 음성은 역사 자료가 아닙니다. 아래의 유튜브 링크에서 당시 수신 기록과 보도를 따로 볼 수 있습니다.</p>
     <div class="grid2">
       <article class="panel">
         <h3>북한 · 평양방송</h3>
         <p>2016년 평양방송에서 숫자를 페이지와 번호로 읽는 방송이 관측됐습니다. 당시 직접 청취해 보도한 자료에서는 발신 목적을 추정으로 다뤘습니다.</p>
-        <ul><li><a href="https://www.yna.co.kr/view/AKR20160812022600014" rel="noopener noreferrer">연합뉴스 2016년 8월 청취 보도</a> · 방송 형식과 일부 전사</li>
+        <ul><li><a href="https://www.youtube.com/watch?v=nRAATNQRirQ" rel="noopener noreferrer">▶ 2017년 평양방송 V15 수신 기록 (YouTube)</a> · FirstToken이 공개한 청취 녹음, 2017-11-04</li>
+        <li><a href="https://www.youtube.com/watch?v=_Z5nx9aDdFk" rel="noopener noreferrer">▶ 연합뉴스TV 2016년 난수방송 보도 (YouTube)</a> · 2016-07-18, 보도 영상</li>
+        <li><a href="https://www.yna.co.kr/view/AKR20160812022600014" rel="noopener noreferrer">연합뉴스 2016년 8월 청취 보도</a> · 방송 형식과 일부 전사</li>
         <li><a href="https://world.kbs.co.kr/special/northkorea/contents/news/news_view.htm?No=279616&amp;lang=k" rel="noopener noreferrer">KBS WORLD Radio 보도</a> · 별도 사례</li></ul>
       </article>
       <article class="panel">
         <h3>남한 · V24, M94</h3>
         <p>단파 청취자 아카이브 Priyom은 V24를 한국어 음성 방송으로, M94를 관련 모스 신호로 분류합니다. 청취자 관측에 따른 분류로, 운영 기관에 대한 공식 확인은 아닙니다.</p>
-        <ul><li><a href="https://priyom.org/number-stations/other/v24" rel="noopener noreferrer">Priyom V24 기록</a> · 관측 자료</li>
+        <ul><li><a href="https://www.youtube.com/watch?v=FIEL6Hilai8" rel="noopener noreferrer">▶ 2010년 한국어 V24 수신 기록 (YouTube)</a> · FirstToken이 공개한 청취 녹음, 2010-08-03</li>
+        <li><a href="https://priyom.org/number-stations/other/v24" rel="noopener noreferrer">Priyom V24 기록</a> · 관측 자료</li>
         <li><a href="https://priyom.org/number-stations/morse/m94" rel="noopener noreferrer">Priyom M94 기록</a> · 모스 형식 설명</li></ul>
       </article>
     </div>
+    <h3>다른 지역의 수신 기록</h3>
+    <ul>
+      <li>폴란드로 분류 · E11(Oblique): <a href="https://priyom.org/number-stations/english/e11" rel="noopener noreferrer">Priyom 관측 기록</a> · <a href="https://www.youtube.com/watch?v=HcZ9toxL_MA" rel="noopener noreferrer">2025년 청취 녹음 (YouTube)</a></li>
+      <li>쿠바로 분류 · HM01: <a href="https://priyom.org/number-stations/digital/hm01" rel="noopener noreferrer">Priyom 형식·청취 기록</a> · 음성 숫자와 데이터음이 섞인 사례</li>
+      <li>러시아로 분류 · E07: <a href="https://priyom.org/number-stations/english/e07" rel="noopener noreferrer">Priyom 형식·청취 기록</a> · 영어 음성 숫자 송신 사례</li>
+      <li>송신지 미확인: <a href="https://www.youtube.com/watch?v=vadk0zC3P40" rel="noopener noreferrer">사용자가 제시한 SDR 수신 화면 (YouTube)</a> · UI 참고, 지역이나 운영 주체의 근거로 쓰지 않음</li>
+    </ul>
     <p>외부 자료는 위 링크를 눌러 별도로 열 수 있습니다. 이 페이지는 원본 음원을 복제하거나 재생하지 않습니다.</p>
   </section>
 </div>
@@ -719,7 +755,7 @@ const BNS = (() => {
     }
   }
   function switchFTab(name){
-    stopSpeech();stopSim();stopStatic();
+    stopLab();stopSpeech();stopSim();stopStatic();
     document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.ftab===name));
     document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('active',s.id==='fsec-'+name));
   }
@@ -846,7 +882,7 @@ const BNS = (() => {
     if(activeSpeech){stopSpeech('낭독을 멈췄습니다.');return;}
     const voice=voices()[0];
     if(!voice||!window.SpeechSynthesisUtterance){refreshVoices();return;}
-    stopSim();stopStatic();
+    stopLab();stopSim();stopStatic();
     const run=++speakRun, pieces=[];
     if(fs.hdr)pieces.push([-1,`여기는 가상 방송국 ${curCs()}입니다. 제 ${fs.no} 호 전문을 읽겠습니다.`]);
     for(let repeat=0;repeat<(fs.rep?2:1);repeat++){
@@ -870,7 +906,122 @@ const BNS = (() => {
     next();
   };
   synth?.addEventListener('voiceschanged',refreshVoices);refreshVoices();
-  window.addEventListener('pagehide',()=>{stopSpeech();stopStatic();clearVault();});
+  window.addEventListener('pagehide',()=>{stopLab();stopSpeech();stopStatic();clearVault();});
+
+  const labWords=['모래','우산','전구','잠자리','별빛','노트','등대','연필','바다'];
+  const labCodes=['62081','28576','90143','53806','77420','16359','42017','35984','81732'];
+  const lab={carrier:7420,tune:7000,selection:[],run:0,active:null};
+  const labCanvas=$('sdrScope'), labCtx=labCanvas.getContext('2d');
+  const tuned=()=>Math.abs(lab.tune-lab.carrier)<=10;
+  const labOffset=v=>Math.round((v-3200)*511/(18500-3200));
+  function drawLab(){
+    const diff=Math.abs(lab.tune-lab.carrier);
+    $('sdrRead').textContent=`${fmtF(lab.tune)} kHz · 가상 AM · ${diff<=10?'동조 완료':diff<=80?'약한 신호':'탐색 중'}`;
+    if(!labCtx)return;
+    const cx=labOffset(lab.carrier),tx=labOffset(lab.tune);
+    const old=labCtx.getImageData(0,68,512,87);
+    labCtx.fillStyle='#081624';labCtx.fillRect(0,0,512,68);
+    labCtx.strokeStyle='#2b4556';
+    for(let i=0;i<=512;i+=64){labCtx.beginPath();labCtx.moveTo(i,0);labCtx.lineTo(i,67);labCtx.stroke();}
+    labCtx.strokeStyle='#9ef4bd';labCtx.beginPath();
+    for(let i=0;i<512;i++){
+      const d=(i-cx)/2, y=62-Math.exp(-d*d/2)*(lab.active?45:35)-Math.random()*5;
+      if(i===0)labCtx.moveTo(i,y);else labCtx.lineTo(i,y);
+    }
+    labCtx.stroke();
+    labCtx.putImageData(old,0,69);
+    labCtx.fillStyle='#132f42';labCtx.fillRect(0,68,512,1);
+    labCtx.fillStyle=lab.active?'#b5ffce':'#48bfa0';labCtx.fillRect(cx-1,68,3,1);
+    labCtx.fillStyle='#ffdf85';labCtx.fillRect(tx,0,1,156);
+  }
+  const locator=i=>String(101+Math.floor(i/3))+String(i%3+1).padStart(2,'0');
+  const verseToken=i=>p2(1+Math.floor(i/3))+p2(i%3+1)+'2';
+  const verseEnd=['위에 길이 난다','옆에 편지가 있다','아래에 쪽지가 있다','날개가 멈춘다','밑에 물결이 인다','끝에 지도가 있다','너머에 섬이 보인다','뒤에 줄이 이어진다','곁에 바람이 분다'];
+  const labToken=i=>({position:locator,code:n=>labCodes[n],verse:verseToken})[$('sdrKind').value](i);
+  function stopLab(message=''){
+    lab.run++;
+    if(lab.active){lab.active.onend=null;lab.active.onerror=null;lab.active=null;synth?.cancel();}
+    $('sdrPlay').textContent='수신 전문 듣기';
+    if(message)$('sdrStatus').textContent=message;
+    drawLab();
+  }
+  function entries(){
+    return [0,1].map(pass=>lab.selection.map((choice,index)=>{
+      const digits=labToken(choice);
+      if(!$('sdrNoise').checked||index!==1)return digits;
+      const j=pass?3:1;
+      return digits.slice(0,j)+'·'+digits.slice(j+1);
+    }));
+  }
+  function refreshCaption(){
+    $('sdrCaption').textContent=entries().map((row,i)=>`${i+1}차  ${row.join('   ')}`).join('\n');
+  }
+  function setupLab(randomize){
+    stopLab();
+    if(randomize)lab.carrier=[4810,7420,11290,15680].filter(f=>f!==lab.carrier)[randInt(3)];
+    const picked=new Set();while(picked.size<3)picked.add(randInt(labWords.length));
+    lab.selection=[...picked];$('sdrAnswer').value='';$('sdrFeedback').textContent='';
+    $('sdrStatus').textContent='스펙트럼에서 봉우리를 찾아 맞춰 보세요.';
+    $('sdrCaption').hidden=true;$('sdrReveal').setAttribute('aria-pressed','false');
+    const kind=$('sdrKind').value;
+    $('sdrKeyHelp').textContent=({position:'앞 세 자리 = 페이지, 뒤 두 자리 = 단어 순번.',code:'다섯 자리 전체가 단어 하나에 해당합니다.',verse:'앞 두 자리 = 장, 가운데 두 자리 = 절, 끝 한 자리 = 띄어쓰기 기준 단어 순번. 실제 성경 인용이 아닌 가상 본문입니다.'})[kind];
+    $('sdrBook').replaceChildren(...labWords.map((word,i)=>{
+      const item=document.createElement('li');item.textContent=kind==='position'?`p.${101+Math.floor(i/3)} · ${i%3+1}번: ${word}`:kind==='verse'?`${1+Math.floor(i/3)}장 ${i%3+1}절: 멀리 ${word} ${verseEnd[i]}.`:`${labCodes[i]}: ${word}`;return item;
+    }));
+    labCtx?.clearRect(0,0,512,156);drawLab();
+  }
+  function labTune(value){
+    const n=Number(value);
+    if(!Number.isFinite(n)||n<3200||n>18500)return;
+    lab.tune=Math.round(n/10)*10;$('sdrTune').value=lab.tune;$('sdrNumber').value=lab.tune;
+    if(!tuned()){
+      if(lab.active)stopLab('동조가 풀려 낭독을 멈췄습니다.');
+      $('sdrCaption').hidden=true;$('sdrReveal').setAttribute('aria-pressed','false');
+    }
+    drawLab();
+  }
+  $('sdrTune').oninput=e=>labTune(e.target.value);
+  $('sdrNumber').onchange=e=>labTune(e.target.value);
+  $('sdrNew').onclick=()=>setupLab(true);
+  $('sdrKind').onchange=()=>setupLab(false);
+  $('sdrNoise').onchange=()=>{stopLab();if(!$('sdrCaption').hidden)refreshCaption();};
+  function checkTuned(){
+    if(tuned())return true;
+    $('sdrStatus').textContent='숫자를 들으려면 먼저 주파수를 맞추세요.';return false;
+  }
+  $('sdrReveal').onclick=()=>{
+    if(!checkTuned())return;
+    $('sdrCaption').hidden=!$('sdrCaption').hidden;
+    $('sdrReveal').setAttribute('aria-pressed',String(!$('sdrCaption').hidden));refreshCaption();
+  };
+  $('sdrCheck').onclick=()=>{
+    if(!checkTuned())return;
+    const answer=$('sdrAnswer').value.trim().split(/[\s,]+/).join(' ');
+    const expected=lab.selection.map(i=>labWords[i]).join(' ');
+    $('sdrFeedback').textContent=answer===expected?'정답입니다. 세 단어를 순서대로 찾았습니다.':'순서나 단어가 다릅니다. 두 번째 송신도 비교해 보세요.';
+  };
+  $('sdrPlay').onclick=()=>{
+    if(lab.active){stopLab('수신 낭독을 멈췄습니다.');return;}
+    if(!checkTuned())return;
+    const voice=voices()[0];
+    if(!voice||!window.SpeechSynthesisUtterance){$('sdrStatus').textContent='로컬 한국어 음성이 없습니다. 접근성 자막으로 연습할 수 있습니다.';return;}
+    stopLab();stopSpeech();stopSim();stopStatic();
+    const run=++lab.run;
+    const marks=entries();
+    const queue=[...marks[0],'다시 읽습니다.',...marks[1]];
+    $('sdrPlay').textContent='수신 낭독 정지';$('sdrStatus').textContent='가상 수신 자료 낭독 중';
+    function next(){
+      if(run!==lab.run)return;
+      const chunk=queue.shift();
+      if(!chunk){stopLab('낭독이 끝났습니다. 책이나 코드표에서 찾아보세요.');return;}
+      const spoken=/^[0-9·]+$/.test(chunk)?Array.from(chunk,ch=>ch==='·'?'잡음':NAT[+ch]).join(', '):chunk;
+      const u=new SpeechSynthesisUtterance(spoken);u.voice=voice;u.lang=voice.lang;u.rate=.78;lab.active=u;drawLab();
+      if(chunk.includes('·')&&fs.audio){startStatic();setTimeout(stopStatic,320);}
+      u.onend=next;u.onerror=()=>{if(run===lab.run)stopLab('음성 재생에 실패했습니다. 자막을 이용할 수 있습니다.');};
+      try{synth.speak(u);}catch{stopLab('음성 재생을 시작하지 못했습니다.');}
+    }
+    next();
+  };
 
   // ---------- Event Wiring ----------
   document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{
@@ -880,7 +1031,7 @@ const BNS = (() => {
     document.body.classList.toggle('mode-fun',m==='fun');
     $('wrap-fun').style.display=m==='fun'?'block':'none';
     $('wrap-utility').style.display=m==='utility'?'block':'none';
-    stopSpeech();stopSim();stopStatic();
+    stopLab();stopSpeech();stopSim();stopStatic();
     if(fs.audio){fs.audio=false;$('audioBtn').classList.remove('on');$('audioBtn').setAttribute('aria-pressed','false');$('audioBtn').textContent='🔇 효과음 꺼짐';}
     $('wrap-vault').hidden=m!=='vault';$('wrap-history').hidden=m!=='history';
     clearVault();
@@ -913,7 +1064,7 @@ const BNS = (() => {
   $('fGenBtn').onclick=()=>{stopSim();fs.time=nowStr();$('fTime').value=fs.time;genFunGroups();renderFun();beep(880);toast('새 가상 난수 전문 생성 완료');};
   $('fRandBtn').onclick=()=>{stopSim();fs.cs=CALLSIGNS[randInt(CALLSIGNS.length)];fs.custom='';fs.freq=3200+randInt(1531)*10;fs.no=1+randInt(99);fs.count=5+randInt(16);fs.digits=randInt(2)?5:4;fs.time=nowStr();$('fCs').value=fs.cs;$('fCustomCs').value='';$('fFreq').value=fs.freq;$('fNo').value=fs.no;$('fCount').value=fs.count;$('fCountVal').textContent=fs.count+'개';$('fTime').value=fs.time;document.querySelectorAll('[data-fdig]').forEach(x=>x.classList.toggle('active',+x.dataset.fdig===fs.digits));genFunGroups();renderFun();};
   $('fChimeBtn').onclick=()=>chime();
-  $('fSimBtn').onclick=()=>{stopSpeech();toggleSim();};
+  $('fSimBtn').onclick=()=>{stopLab();stopSpeech();toggleSim();};
   document.querySelectorAll('[data-fview]').forEach(b=>b.onclick=()=>{fs.view=b.dataset.fview;document.querySelectorAll('[data-fview]').forEach(x=>x.classList.toggle('active',x===b));renderFun();});
   document.querySelectorAll('[data-rstyle]').forEach(b=>b.onclick=()=>{fs.rstyle=b.dataset.rstyle;document.querySelectorAll('[data-rstyle]').forEach(x=>x.classList.toggle('active',x===b));renderFun();});
   $('fCopyBtn').onclick=()=>copyText(buildFunText(),'난수 전문 복사 완료');
@@ -941,7 +1092,15 @@ const BNS = (() => {
   // Init
   fs.time=nowStr();$('fTime').value=fs.time;
   genFunGroups();renderFun();renderBooklet();runToy();
-  $('uGenBtn').disabled=!hasCSPRNG();
+  $('uGenBtn').disabled=!hasCSPRNG();setupLab(false);
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    setInterval(()=>{
+      if(!document.hidden&&$('sdrLab').getClientRects().length){
+        const rect=$('sdrLab').getBoundingClientRect();
+        if(rect.bottom>0&&rect.top<window.innerHeight)drawLab();
+      }
+    },300);
+  }
 })();
 </script>
 </body>

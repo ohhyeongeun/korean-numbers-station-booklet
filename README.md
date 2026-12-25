@@ -1,13 +1,13 @@
 # 밤빛 단파 난수방송국
 
-단일 HTML로 실행하는 가상 방송국, 난수 도구, 파일 보관함, 남북 난수방송 기록입니다. [브라우저에서 열기](https://ohhyeongeun.github.io/apps/numbers-station/) 또는 이 저장소의 `index.html`을 내려받아 오프라인에서 엽니다.
+단일 HTML로 실행하는 가상 방송국, 난수 도구, 파일 보관함, 세계 난수방송 기록입니다. [브라우저에서 열기](https://ohhyeongeun.github.io/apps/numbers-station/) 또는 이 저장소의 `index.html`을 내려받아 오프라인에서 엽니다.
 
 | 화면 | 할 수 있는 일 |
 |---|---|
 | 오락·창작 | 가상의 호출부호와 숫자 전문을 만들고, 낭독 대본·인쇄 카드로 봅니다. **한국어로 낭독**은 기기에 설치된 로컬 한국어 음성만 사용하고, 머리말·반복·맺음말 설정을 따릅니다. 기기에 로컬 음성이 없으면 화면 대본은 그대로 쓸 수 있습니다. |
 | 난수 도구 | Web Crypto의 CSPRNG로 숫자·추첨·토큰을 생성합니다. 고유 표본은 범위 전체를 메모리에 만들지 않습니다. 복원 추출을 정렬하면 결과의 확률이 균일하지 않아 총 엔트로피를 표시하지 않습니다. |
 | 파일 암호화 | 최대 16 MiB의 로컬 파일 또는 UTF-8 메모를 암호화하고 `.bns`로 내보냅니다. 같은 암호문구로 열고 복원 바이트를 저장할 수 있습니다. 원래 파일명은 저장하지 않으므로 복원 시 알려진 확장자를 직접 지정하세요. |
-| 남북 방송 기록 | 남북을 나눠 과거 청취 보도와 아카이브에 연결합니다. 실시간 방송 수신, 녹음 재배포, 역사 전문의 해독 기능은 없습니다. |
+| 세계 방송 기록 | 남북, 폴란드, 쿠바, 러시아의 공개 보도와 청취 아카이브를 나눠 봅니다. 실시간 방송 수신, 녹음 재배포, 역사 전문의 해독 기능은 없습니다. |
 
 ## 사용상 주의
 
@@ -28,6 +28,15 @@
 
 북한: [연합뉴스 2016년 청취 보도](https://www.yna.co.kr/view/AKR20160812022600014), [KBS WORLD Radio](https://world.kbs.co.kr/special/northkorea/contents/news/news_view.htm?No=279616&lang=k). 남한: 단파 청취자 아카이브의 [V24](https://priyom.org/number-stations/other/v24), [M94](https://priyom.org/number-stations/morse/m94) 기록. 아카이브 분류는 운영 기관의 공식 확인과 구분합니다.
 
+외부 영상: FirstToken이 공개한 [북한 V15 수신 기록(2017)](https://www.youtube.com/watch?v=nRAATNQRirQ)과 [한국어 V24 수신 기록(2010)](https://www.youtube.com/watch?v=FIEL6Hilai8), 그리고 [연합뉴스TV 공식 보도(2016)](https://www.youtube.com/watch?v=_Z5nx9aDdFk)를 구분해 연결했습니다. 음원이나 영상은 내장하지 않습니다.
+
 ## 작성자 및 라이선스
 
 오현근 · [ORCID](https://orcid.org/0009-0007-6327-2520) · [MIT License](LICENSE). 초기 단일 HTML 인터페이스, 난수 유틸리티, 문서 초안에 Gemini의 도움을 받았습니다.
+
+
+## 가상 수신 연습
+
+송출실의 가상 단파 수신기는 스펙트럼과 워터폴에서 봉우리를 보여 줍니다. 수신 주파수를 슬라이더 또는 숫자 칸에서 맞춰야 전문이 들립니다. 외부 전파 수신 장치나 웹 SDR과 연결하지 않습니다. 책의 페이지·단어 순번, 코드표, 가상 본문의 장·절·단어 순번 중 하나로 세 단어를 찾아보세요. 잡음을 켜면 두 차례 낭독에서 서로 다른 숫자 자리가 가려져 보완할 수 있습니다. 한국어 시스템 음성이 없다면 접근성 자막을 사용할 수 있습니다. 어떤 표나 본문도 실제 방송의 코드북이 아닙니다.
+
+해외 관측 자료: [폴란드 E11](https://priyom.org/number-stations/english/e11), [쿠바 HM01](https://priyom.org/number-stations/digital/hm01), [러시아 E07](https://priyom.org/number-stations/english/e07). [SDR 수신 영상](https://www.youtube.com/watch?v=vadk0zC3P40)은 화면 구성 참고로만 사용했습니다. 송신지는 확인하지 않았습니다.
