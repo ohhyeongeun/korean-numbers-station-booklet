@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YqFt+vIJYM1GmjtAzKYBG5KFh4st0/tG2/IwKo55s74=' 'sha256-Y96Z0aega6C9WXOyeM8ZIo0LuzU2d0gNvQcwmqS2JnA='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YqFt+vIJYM1GmjtAzKYBG5KFh4st0/tG2/IwKo55s74=' 'sha256-Y96Z0aega6C9WXOyeM8ZIo0LuzU2d0gNvQcwmqS2JnA=' 'sha256-SX6Hhi2BxP4PdoNNCQ46zxz8OjyxJB7tJAz2wNrOfhs='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>밤빛 단파 난수방송국 · 실무용 CSPRNG 난수 도구</title>
@@ -163,6 +163,7 @@ table.vt th{background:var(--paper2);font-weight:800}
   .paper,.u-card{box-shadow:none!important;border:1px solid #333!important;background:#fff!important;color:#000!important}
   .u-out{background:#f8fafc!important;color:#000!important;border:1px solid #999!important}
 }
+#rxPlot{background:#091824;width:100%;height:auto;cursor:crosshair;border-radius:8px} #rxScale{white-space:normal;display:block;color:inherit;font-variant-numeric:tabular-nums} #wrap-tutorial{margin-top:16px} #rxLive{padding-top:12px} #rxLive li{margin:.55em 0} #wrap-tutorial .rx-layout>div{min-width:0} @media print{#wrap-tutorial{display:none!important}}
 </style>
 </head>
 <body class="mode-fun">
@@ -173,6 +174,7 @@ table.vt th{background:var(--paper2);font-weight:800}
       <button type="button" class="mode-btn active" aria-pressed="true" data-mode="fun">📻 오락·창작 모드</button>
       <button type="button" class="mode-btn" aria-pressed="false" data-mode="utility">난수 도구</button>
       <button type="button" class="mode-btn" aria-pressed="false" data-mode="vault">파일 암호화</button>
+      <button type="button" class="mode-btn" aria-pressed="false" data-mode="tutorial">단파 수신 훈련</button>
       <button type="button" class="mode-btn" aria-pressed="false" data-mode="history">세계 방송 기록</button>
     </div>
     <div class="mode-note">100% 브라우저 로컬 실행 · 외부 통신 및 비밀값 저장 없음</div>
@@ -467,6 +469,50 @@ table.vt th{background:var(--paper2);font-weight:800}
     <div class="no-print"><button type="button" id="vRun" class="u-btn-p">실행</button> <button type="button" id="vSave" class="u-btn" hidden>결과 파일 저장</button> <button type="button" id="vClear" class="u-btn">입력·결과 지우기</button></div>
     <p id="vStatus" role="status" aria-live="polite"></p>
   </section>
+
+<section id="wrap-tutorial" class="u-card" hidden aria-labelledby="rxTitle">
+  <h2 id="rxTitle">단파 수신 실무 연습</h2>
+  <p>공개 방송을 듣기 전 조작을 익히는 모의 수신기입니다. 주파수·수신 강도·소리는 모두 합성이며 실제 송신 상태, 장비 측정값, 타인의 통신은 포함하지 않습니다.</p>
+  <div class="u-fld"><label for="rxScene">연습 상황</label><select class="u-sel" id="rxScene"><option value="clear">기본 AM 공개 방송</option><option value="adjacent">인접 방송이 강한 경우</option><option value="weak">약한 공개 방송과 높은 잡음</option></select></div>
+  <p id="rxGuide" class="msg-box" aria-live="polite"></p>
+  <div class="grid2 rx-layout">
+    <div>
+      <canvas id="rxPlot" width="620" height="218" aria-label="모의 단파 스펙트럼과 워터폴. 아래 주파수 입력과 수신 상태를 사용할 수도 있습니다."></canvas>
+      <div id="rxScale" class="dial-lbls"></div>
+      <p id="rxRead"></p>
+      <div class="chips">
+        <button type="button" class="u-btn" id="rxZoom" aria-pressed="false">대역 확대</button>
+        <button type="button" class="u-btn" id="rxTone">합성 테스트음 듣기</button>
+      </div>
+    </div>
+    <div>
+      <div class="u-fld"><label for="rxFreq">수신 주파수 (kHz)</label><input class="u-in" type="number" id="rxFreq" min="6000" max="6200" step="0.1"></div>
+      <div class="chips"><button class="u-btn" type="button" id="rxLeft" aria-label="주파수 낮추기">−</button><button class="u-btn" type="button" id="rxRight" aria-label="주파수 높이기">+</button>
+      <label>동조 간격 <select id="rxStep"><option value="0.1">0.1 kHz</option><option value="1" selected>1 kHz</option><option value="5">5 kHz</option></select></label></div>
+      <div class="u-fld"><label for="rxMode">복조 모드</label><select class="u-sel" id="rxMode"><option>AM</option><option>USB</option><option>LSB</option></select></div>
+      <div class="u-fld"><label for="rxBW">필터 전체 폭 <span id="rxBWVal"></span></label><input type="range" id="rxBW" min="2" max="14" value="10" step="0.5"></div>
+      <div class="u-fld"><label for="rxGain">입력 이득 (모의) <span id="rxGainVal"></span></label><input type="range" id="rxGain" min="0" max="45" value="20"></div>
+      <div class="u-fld"><label for="rxGate">스퀠치 (모의) <span id="rxGateVal"></span></label><input type="range" id="rxGate" min="-5" max="25" value="-5"></div>
+      <button class="u-btn-p" type="button" id="rxNext">단계 확인</button>
+      <p id="rxStatus" role="status"></p>
+    </div>
+  </div>
+  <h3>수신 기록</h3>
+  <label for="rxNote">메모 (선택)</label><input class="u-in" id="rxNote" maxlength="120" autocomplete="off" placeholder="예: 필터를 좁히니 옆 방송이 덜 들림">
+  <div class="chips"><button class="u-btn" type="button" id="rxLog">현재 설정 기록</button><button class="u-btn" type="button" id="rxExport" disabled>기록 JSON 저장</button></div>
+  <ul id="rxList"></ul>
+  <details id="rxLive" open>
+    <summary><strong>실제 공개 방송으로 옮겨가기</strong></summary>
+    <ol>
+      <li><a href="https://shortwaveschedule.com/index.php?now" rel="noopener noreferrer">ShortwaveSchedule 현재 편성표</a> 또는 <a href="https://hqshortwaveradio.com/" rel="noopener noreferrer">ShortwaveHQ</a>의 On Air Now에서 들을 공개 방송의 후보를 찾으세요. 편성은 실제 수신 여부를 보장하지 않으므로 언어·대상 지역·UTC 시간은 방송사 자료로 대조하세요.</li>
+      <li><a href="https://world.kbs.co.kr/service/about_time_new.htm" rel="noopener noreferrer">KBS WORLD Radio 공식 방송 시간·주파수표</a>에서 청취 대상 지역과 언어를 고르고, 방송 중인 UTC 시간대와 kHz를 확인합니다. 한국 시간은 UTC보다 9시간 빠릅니다.</li>
+      <li><a href="http://websdr.ewi.utwente.nl:8901/" rel="noopener noreferrer">트벤터대 단파 WebSDR (HTTP)</a> 또는 <a href="http://www.websdr.org/" rel="noopener noreferrer">WebSDR 공개 수신기 목록 (HTTP)</a>에서 방송 대상 지역에 가까운 수신기를 선택합니다. 수신기는 원격 장비이므로 자신이 있는 지역의 전파를 듣는 것은 아닙니다. 가득 찬 수신기는 다른 서버를 고르세요.</li>
+      <li>소리를 켜고 방송사 표의 주파수를 입력합니다. 일반 단파 음성 방송은 AM에서 시작하세요. 스펙트럼으로 중심을 확인하고, 인접 방송이 섞이면 음성이 지나치게 답답해지지 않는 범위에서 필터를 좁힙니다.</li>
+      <li>들리지 않으면 시간·단위·수신기 지역부터 다시 확인하고 다른 주파수나 수신기로 비교하세요. 기록에는 UTC, 수신기 위치, 주파수, 모드, 필터, 확인 근거를 남깁니다. 원격 서비스 규칙을 따르고 공개 방송만 청취하세요.</li>
+    </ol>
+    <small>조작 참고: <a href="https://github.com/jketterl/openwebrx" rel="noopener noreferrer">OpenWebRX</a>의 브라우저 수신기와 워터폴 · <a href="https://www.gqrx.dk/doc/practical-tricks-and-tips" rel="noopener noreferrer">Gqrx의 FFT·수신기 설정</a>. 화면과 합성 신호는 이 사이트에서 새로 구현했습니다.</small>
+  </details>
+</section>
 
   <section id="wrap-history" class="u-card" hidden aria-labelledby="history-title">
     <h2 id="history-title">세계를 돌며 듣는 난수방송 기록</h2>
@@ -1101,6 +1147,112 @@ const BNS = (() => {
       }
     },300);
   }
+})();
+</script>
+<script id="rx-tutorial">
+(() => {
+ 'use strict';
+ const $=id=>document.getElementById(id), canvas=$('rxPlot'), ctx=canvas.getContext('2d');
+ const scenes={clear:{name:'기본 AM',f:6075,bw:8,adj:0,snr:18},adjacent:{name:'인접 방송',f:6110,bw:5.5,adj:9,snr:15},weak:{name:'약한 방송',f:6140,bw:6,adj:0,snr:7}};
+ const guide=['스펙트럼에서 파란 목표 봉우리를 찾아 클릭하거나 주파수를 입력하세요. 중심선과 봉우리가 약 1 kHz 안에 오면 됩니다.','일반 공개 음성 방송에 맞게 복조 모드를 AM으로 고르세요.','필터 폭을 줄였다 늘려 보세요. 목표 신호 양쪽은 담고, 인접 신호는 제외합니다.','이득을 올리되 과부하를 피하세요. 스퀠치는 약한 신호를 자를 수 있으니 처음에는 낮게 두세요.','UTC와 현재 설정을 기록하세요. 이 훈련의 값은 실제 측정값이 아닙니다.'];
+ let stage=0, hz=6030, zoom=false, center=6100, row=0, logs=[], audio=null, tone=null, toneTimer=null;
+ let span=[6000,6200], stageText='';
+ const scene=()=>scenes[$('rxScene').value];
+ const num=id=>Number($(id).value);
+ const within=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const peak=(f,at,width)=>Math.exp(-((f-at)*(f-at))/(2*width*width));
+ function model(){
+   const s=scene(),bw=num('rxBW'), gain=num('rxGain'), offset=Math.abs(hz-s.f);
+   const tuned=offset<=1, am=$('rxMode').value==='AM';
+   const passed=bw>=s.bw-.5&&(!s.adj||bw/2+offset<s.adj-4.5);
+   const overload=gain>(s.adj?33:38);
+   const snr=within(s.snr-Math.max(0,17-gain)*.65-offset*2-(passed?0:5)-(overload?13:0),-12,35);
+   const open=snr>=num('rxGate');
+   return {s,bw,gain,offset,tuned,am,passed,overload,snr,open};
+ }
+ function draw(){
+   const m=model(), x=f=>(f-span[0])/(span[1]-span[0])*620;
+   $('rxBWVal').textContent=m.bw.toFixed(1)+' kHz';$('rxGainVal').textContent=m.gain+' / 45';$('rxGateVal').textContent=num('rxGate')+' dB 모의';
+   $('rxRead').textContent=hz.toFixed(1)+' kHz · '+(m.tuned?'동조':'중심 어긋남')+' · 상대 SNR '+m.snr.toFixed(1)+' dB · '+(m.overload?'과부하':m.open?'스퀠치 열림':'스퀠치 닫힘');
+   const a=span[0],b=span[1]; $('rxScale').textContent=a+'　　　　　　　　 '+Math.round((a+b)/2)+'　　　　　　　　 '+b+' kHz';
+   if(!ctx)return;
+   const prior=ctx.getImageData(0,100,620,117);
+   ctx.fillStyle='#091824';ctx.fillRect(0,0,620,100);
+   ctx.strokeStyle='#25475b';for(let i=0;i<=620;i+=62){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,100);ctx.stroke();}
+   ctx.fillStyle='rgba(255,216,117,.18)';ctx.fillRect(x(hz-m.bw/2),0,x(hz+m.bw/2)-x(hz-m.bw/2),100);
+   ctx.beginPath();ctx.strokeStyle='#75cef6';
+   const profile=f=>peak(f,m.s.f,m.s.bw/3)*(.41+m.gain/150)+(m.s.adj?peak(f,m.s.f+m.s.adj,2.2)*.85:0)+(m.overload?peak(f,m.s.f-27,4)*.55:0);
+   for(let p=0;p<620;p++){const f=a+(b-a)*p/620,y=94-82*profile(f)-((p*13+row*7)%23)/4;if(p)ctx.lineTo(p,y);else ctx.moveTo(p,y);}
+   ctx.stroke();ctx.putImageData(prior,0,101);
+   for(let p=0;p<620;p++){
+     const v=within(Math.round(profile(a+(b-a)*p/620)*190)+((p*37+row*13)%21),0,255);
+     ctx.fillStyle='rgb('+Math.round(v*.55)+','+Math.round(v*.85)+','+within(26+v,0,255)+')';ctx.fillRect(p,100,1,1);
+   }
+   ctx.fillStyle='#ffe996';ctx.fillRect(x(hz),0,1,100);
+   ctx.fillStyle='#78c8f5';ctx.fillRect(x(m.s.f)-2,0,4,4);row++;
+ }
+ function stopSound(){clearTimeout(toneTimer);if(tone){try{tone.stop();}catch{}tone=null;}$('rxTone').textContent='합성 테스트음 듣기';}
+ function refresh(resetGraph=false){
+   if(resetGraph)ctx?.clearRect(0,0,620,218);
+   $('rxFreq').value=hz.toFixed(1);$('rxZoom').setAttribute('aria-pressed',String(zoom));
+   $('rxZoom').textContent=zoom?'전체 대역':'대역 확대';
+   $('rxGuide').textContent=stage<guide.length?'단계 '+(stage+1)+' / 5 · '+guide[stage]:'실습 완료 · 아래 공개 수신기 링크로 옮겨 같은 조작을 해보세요.';
+   $('rxNext').hidden=stage>=guide.length;
+   draw();
+ }
+ function tune(v){
+   if(!Number.isFinite(v)||v<6000||v>6200){$('rxStatus').textContent='6000~6200 kHz의 모의 대역에서 선택하세요.';refresh();return;}
+   stopSound();hz=Math.round(v*10)/10;refresh();
+ }
+ function record(){
+   const m=model(), now=new Date().toISOString();
+   const r={source:'simulation',utc:now,scenario:m.s.name,receiver_location:'not applicable',frequency_khz:hz,mode:$('rxMode').value,filter_khz:m.bw,gain_simulated:m.gain,snr_db_simulated:Number(m.snr.toFixed(1)),squelch_db_simulated:num('rxGate'),squelch_open:m.open,overload:m.overload,note:$('rxNote').value.trim()};
+   if(logs.length>=100){$('rxStatus').textContent='이 세션의 기록 한도 100건에 도달했습니다.';return false;}
+   logs.push(r);const el=document.createElement('li');el.textContent=now+' · '+hz.toFixed(1)+' kHz · '+r.mode+' · '+r.filter_khz+' kHz'+(r.note?' · '+r.note:'');$('rxList').prepend(el);
+   $('rxExport').disabled=false;return true;
+ }
+ $('rxFreq').onchange=()=>tune($('rxFreq').value ? num('rxFreq'):NaN);
+ $('rxLeft').onclick=()=>tune(hz-num('rxStep'));$('rxRight').onclick=()=>tune(hz+num('rxStep'));
+ canvas.onclick=e=>{const r=canvas.getBoundingClientRect();tune(span[0]+(span[1]-span[0])*within((e.clientX-r.left)/r.width,0,1));};
+ $('rxZoom').onclick=()=>{zoom=!zoom;center=Math.round(within(hz,6010,6190));span=zoom?[center-10,center+10]:[6000,6200];refresh(true);};
+ $('rxScene').onchange=()=>{stopSound();stage=0;hz=6030;zoom=false;span=[6000,6200];$('rxMode').value='USB';$('rxBW').value=12;$('rxGain').value=23;$('rxGate').value=-5;$('rxStatus').textContent='';refresh(true);};
+ for(const id of ['rxMode','rxBW','rxGain','rxGate'])$(id).addEventListener('input',()=>{stopSound();draw();});
+ $('rxNext').onclick=()=>{
+   const m=model();
+   const checks=[m.tuned,m.tuned&&m.am,m.tuned&&m.am&&m.passed,m.tuned&&m.am&&m.passed&&!m.overload&&m.open&&m.gain>=17];
+   if(stage===4){
+     if(!checks[3]){$('rxStatus').textContent='기록하기 전 동조·AM·필터·이득을 다시 확인하세요.';return;}
+     if(!record())return;
+   }else if(!checks[stage]){
+     const hints=['파란 표시가 있는 봉우리 아래를 클릭해 보세요.','중심을 유지하고 AM을 선택하세요.','너무 좁으면 목표 음성이 잘리고, 너무 넓으면 인접 봉우리가 들어옵니다.','상대 SNR, 과부하와 스퀠치 상태를 확인하세요.'];
+     $('rxStatus').textContent=hints[stage];return;
+   }
+   stage++;$('rxStatus').textContent=stage===5?'실습 기록을 추가했습니다.':'확인했습니다.';refresh();
+ };
+ $('rxLog').onclick=()=>{if(record())$('rxStatus').textContent='모의 수신 기록을 추가했습니다.';};
+ $('rxExport').onclick=()=>{
+   const u=URL.createObjectURL(new Blob([JSON.stringify(logs,null,2)],{type:'application/json'})), a=document.createElement('a');
+   a.href=u;a.download='shortwave-training-log.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+ };
+ $('rxTone').onclick=async()=>{
+   if(tone){stopSound();return;}
+   const m=model();
+   if(!m.open){$('rxStatus').textContent='모의 스퀠치가 닫혀 있습니다. 설정을 낮춰 보세요.';return;}
+   try{
+     audio=audio||new AudioContext();await audio.resume();
+     if($('wrap-tutorial').hidden||tone)return;
+     const osc=audio.createOscillator(),g=audio.createGain();osc.type=m.am&&m.tuned&&m.passed&&!m.overload?'sine':'triangle';
+     osc.frequency.value=440+Math.min(m.offset,25)*11;g.gain.value=.018;osc.connect(g).connect(audio.destination);osc.start();tone=osc;
+     $('rxTone').textContent='테스트음 정지';toneTimer=setTimeout(stopSound,1100);
+   }catch{$('rxStatus').textContent='이 환경에서 테스트음을 재생하지 못했습니다.';}
+ };
+ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{
+   const open=b.dataset.mode==='tutorial';$('wrap-tutorial').hidden=!open;
+   if(open)refresh();else stopSound();
+ }));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSound();});
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{if(!$('wrap-tutorial').hidden&&!document.hidden)draw();},450);
+ $('rxScene').onchange();
 })();
 </script>
 </body>

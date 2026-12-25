@@ -40,3 +40,12 @@
 송출실의 가상 단파 수신기는 스펙트럼과 워터폴에서 봉우리를 보여 줍니다. 수신 주파수를 슬라이더 또는 숫자 칸에서 맞춰야 전문이 들립니다. 외부 전파 수신 장치나 웹 SDR과 연결하지 않습니다. 책의 페이지·단어 순번, 코드표, 가상 본문의 장·절·단어 순번 중 하나로 세 단어를 찾아보세요. 잡음을 켜면 두 차례 낭독에서 서로 다른 숫자 자리가 가려져 보완할 수 있습니다. 한국어 시스템 음성이 없다면 접근성 자막을 사용할 수 있습니다. 어떤 표나 본문도 실제 방송의 코드북이 아닙니다.
 
 해외 관측 자료: [폴란드 E11](https://priyom.org/number-stations/english/e11), [쿠바 HM01](https://priyom.org/number-stations/digital/hm01), [러시아 E07](https://priyom.org/number-stations/english/e07). [SDR 수신 영상](https://www.youtube.com/watch?v=vadk0zC3P40)은 화면 구성 참고로만 사용했습니다. 송신지는 확인하지 않았습니다.
+
+
+## 단파 수신 실무 연습
+
+별도 **단파 수신 훈련** 화면에서 기본 AM, 인접 방송, 약한 방송 세 상황을 연습합니다. 봉우리 찾기 → 주파수 동조 → AM 복조 선택 → 필터 폭 → 이득·스퀠치 → UTC 기록이 실제 조작의 순서입니다. 내보낸 기록은 합성 데이터이며 현재 방송이나 실제 신호 강도로 해석하면 안 됩니다. 테스트음은 합성된 짧은 톤으로, 실제 복조기나 무선 장비가 아닙니다.
+
+화면은 [OpenWebRX](https://github.com/jketterl/openwebrx)의 웹 워터폴과 [Gqrx 문서](https://www.gqrx.dk/doc/practical-tricks-and-tips)의 수신기·FFT 조작에서 참고했습니다. 공개 방송으로 옮겨갈 때는 [KBS WORLD Radio 공식 주파수표](https://world.kbs.co.kr/service/about_time_new.htm)에서 현재 쓸 UTC·주파수·대상 지역을 확인하고, [트벤터대 WebSDR](http://websdr.ewi.utwente.nl:8901/) 또는 [WebSDR 공개 수신기 목록 (HTTP)](http://www.websdr.org/)에서 해당 지역에 적절한 수신기를 고르세요. 외부 수신기는 이 앱에 연결하지 않으며 각 서비스 사이트에서 별도로 엽니다.
+
+현재 편성 후보를 찾을 때는 [ShortwaveSchedule의 현재 편성](https://shortwaveschedule.com/index.php?now) 또는 [ShortwaveHQ](https://hqshortwaveradio.com/)를 보고, 실제 시간·대상 지역은 방송사 공식 표와 대조하세요. 편성표는 실시간 전파 수신 상태를 보여주는 것이 아닙니다.
