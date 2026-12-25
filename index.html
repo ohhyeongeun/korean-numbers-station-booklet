@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YqFt+vIJYM1GmjtAzKYBG5KFh4st0/tG2/IwKo55s74=' 'sha256-Tlcw3VN1RRSsnROdffXw5R6p0jPV0RZJpQM6VjRdpqg='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>밤빛 단파 난수방송국 · 실무용 CSPRNG 난수 도구</title>
@@ -26,7 +27,7 @@ body.mode-utility .mode-bar{background:#16202a;border-color:#2b3b4b}
 .mode-switch{display:inline-flex;gap:4px;background:#0e0c0a;padding:3px;border-radius:999px;border:1px solid #3f352c}
 .mode-btn{border:none;background:transparent;color:#c9bba3;font-size:.84rem;font-weight:700;padding:6px 13px;border-radius:999px;cursor:pointer;transition:.16s}
 .mode-btn.active[data-mode="fun"]{background:var(--amber);color:#1f160c}
-.mode-btn.active[data-mode="utility"]{background:#3b82f6;color:#fff}
+.mode-btn.active:not([data-mode="fun"]){background:#3b82f6;color:#fff}
 .mode-note{font-size:.78rem;color:#d6c5a7}
 .badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:.72rem;font-weight:700;white-space:nowrap}
 .badge-fun{background:var(--red);color:#fff}
@@ -150,7 +151,10 @@ table.vt th{background:var(--paper2);font-weight:800}
 .modal-box{width:100%;max-width:680px;max-height:90vh;overflow-y:auto;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:10px;padding:18px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(14px);background:#16202a;color:#fff;padding:9px 16px;border-radius:999px;font-size:.84rem;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:1200}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+[hidden]{display:none!important}
+#wrap-vault,#wrap-history{margin-top:16px} #ttsStatus{min-height:1.2em;font-size:.8rem}
 @media print{
+  #wrap-vault,#wrap-history{display:none!important}
   body,body.mode-utility{background:#fff!important;color:#000!important}
   .mode-bar,.banner,.radio-hdr,.nav,.panel,.toolbar,.subnav,.no-print,.modal,.toast{display:none!important}
   .grid2{display:block!important}
@@ -163,9 +167,11 @@ table.vt th{background:var(--paper2);font-weight:800}
 <div class="shell">
   <!-- Dual Mode Switcher -->
   <div class="mode-bar no-print">
-    <div class="mode-switch" role="tablist" aria-label="앱 모드 선택">
-      <button type="button" class="mode-btn active" data-mode="fun">📻 오락·창작 모드</button>
-      <button type="button" class="mode-btn" data-mode="utility">🛠️ 실무 모드 (CSPRNG)</button>
+    <div class="mode-switch" role="group" aria-label="앱 모드 선택">
+      <button type="button" class="mode-btn active" aria-pressed="true" data-mode="fun">📻 오락·창작 모드</button>
+      <button type="button" class="mode-btn" aria-pressed="false" data-mode="utility">난수 도구</button>
+      <button type="button" class="mode-btn" aria-pressed="false" data-mode="vault">파일 암호화</button>
+      <button type="button" class="mode-btn" aria-pressed="false" data-mode="history">남북 방송 기록</button>
     </div>
     <div class="mode-note">100% 브라우저 로컬 실행 · 외부 통신 및 비밀값 저장 없음</div>
   </div>
@@ -199,7 +205,7 @@ table.vt th{background:var(--paper2);font-weight:800}
           <div class="dial-meta">
             <span>호출부호 <strong id="dialCs">달빛 라디오</strong></span>
             <span>전문 <strong id="dialNo">제07호</strong></span>
-            <span>난수원 <strong>CSPRNG</strong></span>
+            <span>난수원 <strong id="funSource">-</strong></span>
           </div>
         </div>
         <div class="dial-scale"><div id="dialNeedle" class="needle"></div></div>
@@ -253,6 +259,8 @@ table.vt th{background:var(--paper2);font-weight:800}
             <button type="button" id="fChimeBtn" class="btn-s">🔔 차임벨 테스트</button>
           </div>
           <button type="button" id="fSimBtn" class="btn-play">▶ 방송 시뮬레이션 재생</button>
+          <button type="button" id="fSpeakBtn" class="pbtn">한국어로 낭독</button>
+          <p id="ttsStatus" role="status"></p>
         </aside>
 
         <main class="paper">
@@ -343,11 +351,11 @@ table.vt th{background:var(--paper2);font-weight:800}
 
     <div class="grid2">
       <aside class="u-card">
-        <h2>생성 설정</h2>
+        <h2>생성 설정</h2><p>짧은 숫자는 암호문구나 로그인용 OTP를 대체하지 않습니다. 비밀 토큰은 복사·인쇄·공유에 주의하세요.</p>
         <div class="u-fld">
           <label>프리셋 선택</label>
           <div class="u-seg" role="tablist">
-            <button type="button" class="active" data-upreset="groups">숫자·PIN</button>
+            <button type="button" class="active" data-upreset="groups">숫자 그룹</button>
             <button type="button" data-upreset="sample">추첨·표본</button>
             <button type="button" data-upreset="token">고엔트로피 토큰</button>
           </div>
@@ -388,7 +396,7 @@ table.vt th{background:var(--paper2);font-weight:800}
 
       <main class="u-card">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-          <h2 style="margin:0">생성 결과 &amp; 무결성 검증</h2>
+          <h2 style="margin:0">생성 결과 &amp; 체크섬 비교</h2>
           <div class="no-print" style="display:flex;flex-wrap:wrap;gap:5px">
             <button type="button" id="uCopyBtn" class="u-btn">📋 복사</button>
             <button type="button" id="uDlTxt" class="u-btn">TXT</button>
@@ -400,7 +408,7 @@ table.vt th{background:var(--paper2);font-weight:800}
 
         <div class="u-stats">
           <div class="u-stat"><span>난수 출처</span><strong id="uSrc">CSPRNG</strong></div>
-          <div class="u-stat"><span>항목당 엔트로피</span><strong id="uEntItem">-</strong></div>
+          <div class="u-stat"><span>첫 추출 / 단일 값 엔트로피</span><strong id="uEntItem">-</strong></div>
           <div class="u-stat"><span>전체 엔트로피</span><strong id="uEntTotal">-</strong></div>
           <div class="u-stat"><span>생성 시각</span><strong id="uTime">-</strong></div>
         </div>
@@ -409,7 +417,7 @@ table.vt th{background:var(--paper2);font-weight:800}
 
         <div class="hash-box">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
-            <strong style="font-size:.82rem;color:var(--u-ink)">SHA-256 체크섬 (무결성 확인)</strong>
+            <strong style="font-size:.82rem;color:var(--u-ink)">SHA-256 체크섬 (신뢰할 수 있는 원본과 비교 · 인증 아님)</strong>
             <button type="button" id="uCopyHash" class="u-btn no-print">해시 복사</button>
           </div>
           <div id="uHashVal" class="hash-val">계산 중...</div>
@@ -421,6 +429,38 @@ table.vt th{background:var(--paper2);font-weight:800}
       </main>
     </div>
   </div>
+  <section id="wrap-vault" class="u-card" hidden aria-labelledby="vault-title">
+    <h2 id="vault-title">파일·메모 암호화</h2>
+    <p>방송과 완전히 분리된 기능입니다. 파일이나 메모를 AES-256-GCM으로 잠그거나, 같은 암호문구로 .bns 파일을 엽니다. 입력 내용은 이 페이지에서 서버에 전송하거나 브라우저 저장소에 기록하지 않습니다.</p>
+    <p><strong>민감한 자료:</strong> 이 HTML을 신뢰할 수 있는 경로에서 내려받아 인터넷을 끊고 여세요. 길고 고유한 암호문구를 사용하고, 잊어버리면 복구할 수 없습니다. 이 도구는 독립 보안 감사를 받지 않았습니다.</p>
+    <div class="u-fld"><label for="vMode">작업</label><select id="vMode" class="u-sel"><option value="seal">암호화</option><option value="open">복호화</option></select></div>
+    <div class="u-fld"><label for="vFile">파일 선택 (최대 16 MiB)</label><input id="vFile" type="file" class="u-in"></div>
+    <div id="vTextWrap" class="u-fld"><label for="vText">파일 대신 메모 입력 (선택)</label><textarea id="vText" class="u-in" rows="5" maxlength="262144" autocomplete="off" spellcheck="false"></textarea></div>
+    <div class="u-fld"><label for="vPass">암호문구 (16~256자)</label><input id="vPass" type="password" class="u-in" maxlength="256" autocomplete="off"></div>
+    <div id="vConfirmWrap" class="u-fld"><label for="vConfirm">암호문구 다시 입력</label><input id="vConfirm" type="password" class="u-in" maxlength="256" autocomplete="off"></div>
+    <div class="no-print"><button type="button" id="vRun" class="u-btn-p">실행</button> <button type="button" id="vSave" class="u-btn" hidden>결과 파일 저장</button> <button type="button" id="vClear" class="u-btn">입력·결과 지우기</button></div>
+    <p id="vStatus" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="wrap-history" class="u-card" hidden aria-labelledby="history-title">
+    <h2 id="history-title">남북 난수방송 기록</h2>
+    <p>공개 보도와 청취 기록을 보는 곳입니다. 현재 송신 상태나 운영 주체를 확정하지 않으며, 실시간 수신·복호화와 연결하지 않습니다. 이 사이트의 가상 전문과 음성은 역사 자료가 아닙니다.</p>
+    <div class="grid2">
+      <article class="panel">
+        <h3>북한 · 평양방송</h3>
+        <p>2016년 평양방송에서 숫자를 페이지와 번호로 읽는 방송이 관측됐습니다. 당시 직접 청취해 보도한 자료에서는 발신 목적을 추정으로 다뤘습니다.</p>
+        <ul><li><a href="https://www.yna.co.kr/view/AKR20160812022600014" rel="noopener noreferrer">연합뉴스 2016년 8월 청취 보도</a> · 방송 형식과 일부 전사</li>
+        <li><a href="https://world.kbs.co.kr/special/northkorea/contents/news/news_view.htm?No=279616&amp;lang=k" rel="noopener noreferrer">KBS WORLD Radio 보도</a> · 별도 사례</li></ul>
+      </article>
+      <article class="panel">
+        <h3>남한 · V24, M94</h3>
+        <p>단파 청취자 아카이브 Priyom은 V24를 한국어 음성 방송으로, M94를 관련 모스 신호로 분류합니다. 청취자 관측에 따른 분류로, 운영 기관에 대한 공식 확인은 아닙니다.</p>
+        <ul><li><a href="https://priyom.org/number-stations/other/v24" rel="noopener noreferrer">Priyom V24 기록</a> · 관측 자료</li>
+        <li><a href="https://priyom.org/number-stations/morse/m94" rel="noopener noreferrer">Priyom M94 기록</a> · 모스 형식 설명</li></ul>
+      </article>
+    </div>
+    <p>외부 자료는 위 링크를 눌러 별도로 열 수 있습니다. 이 페이지는 원본 음원을 복제하거나 재생하지 않습니다.</p>
+  </section>
 </div>
 
 <!-- Print Card Modal -->
@@ -434,6 +474,69 @@ table.vt th{background:var(--paper2);font-weight:800}
   </div>
 </div>
 <div id="toast" class="toast" role="status"></div>
+
+<script id="bns-core">
+const BNS = (() => {
+  'use strict';
+  const LIMIT=16*1024*1024, HDR=32, TAG=16, ITER=600000, MAGIC=[66,78,83,1];
+  const encoder=new TextEncoder();
+  function api(){
+    if(!globalThis.isSecureContext || !globalThis.crypto?.subtle || !crypto.getRandomValues)
+      throw new Error('암호화는 HTTPS 또는 내려받은 HTML 파일을 지원하는 브라우저에서만 사용할 수 있습니다.');
+    return crypto;
+  }
+  async function key(pass, salt, usage){
+    if(typeof pass!=='string'||pass.length<16||pass.length>256)throw new Error('암호문구는 16~256자로 입력하세요.');
+    const c=api(), bytes=encoder.encode(pass);
+    try{
+      const material=await c.subtle.importKey('raw',bytes,'PBKDF2',false,['deriveKey']);
+      return await c.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:ITER},material,{name:'AES-GCM',length:256},false,[usage]);
+    }finally{bytes.fill(0);}
+  }
+  function headerAlgorithm(header){
+    return {name:'AES-GCM',iv:header.subarray(20,32),additionalData:header,tagLength:128};
+  }
+  async function seal(data, pass){
+    if(!(data instanceof Uint8Array)||data.length<1||data.length>LIMIT)throw new Error('1바이트 이상, 16 MiB 이하의 파일이나 메모를 선택하세요.');
+    const c=api(), header=new Uint8Array(HDR);
+    header.set(MAGIC);c.getRandomValues(header.subarray(4));
+    const k=await key(pass,header.subarray(4,20),'encrypt');
+    const sealed=new Uint8Array(await c.subtle.encrypt(headerAlgorithm(header),k,data));
+    const out=new Uint8Array(HDR+sealed.length);out.set(header);out.set(sealed,HDR);return out;
+  }
+  async function open(data, pass){
+    if(!(data instanceof Uint8Array)||data.length<=HDR+TAG||data.length>HDR+TAG+LIMIT||
+       !MAGIC.every((b,i)=>data[i]===b))throw new Error('지원하는 .bns 파일이 아니거나 파일 크기가 올바르지 않습니다.');
+    const c=api(), header=data.subarray(0,HDR);
+    const k=await key(pass,header.subarray(4,20),'decrypt');
+    try{return new Uint8Array(await c.subtle.decrypt(headerAlgorithm(header),k,data.subarray(HDR)));}
+    catch{throw new Error('암호문구가 일치하지 않거나 파일이 손상되었습니다.');}
+  }
+  function sample(min,max,count,unique,sorted,random){
+    const n=max-min+1;
+    if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||!Number.isSafeInteger(n)||n<1||n>2**32||
+       !Number.isInteger(count)||count<1||count>200||(unique&&count>n))throw new RangeError('표본 범위·개수가 올바르지 않습니다.');
+    const map=new Map(), values=[];let bits=0;
+    for(let i=0;i<count;i++){
+      const rem=unique?n-i:n, j=random(rem);
+      if(!Number.isInteger(j)||j<0||j>=rem)throw new RangeError('난수 범위 오류');
+      bits+=Math.log2(rem);
+      if(unique){
+        values.push(min+(map.get(j)??j));
+        map.set(j,map.get(rem-1)??(rem-1));map.delete(rem-1);
+        if(sorted)bits-=Math.log2(i+1);
+      }else values.push(min+j);
+    }
+    if(sorted){
+      values.sort((a,b)=>a-b);
+      // With replacement and sorting, multisets are not equiprobable.
+      if(!unique)bits=null;
+    }
+    return {values,bits:bits===null?null:Math.max(0,bits)};
+  }
+  return Object.freeze({seal,open,sample,LIMIT,MAX_BOX:LIMIT+HDR+TAG});
+})();
+</script>
 
 <script>
 (function(){
@@ -472,6 +575,7 @@ table.vt th{background:var(--paper2);font-weight:800}
   function randInt(max){
     // uniform integer in [0, max) via rejection sampling
     const range=0x100000000;
+    if(!Number.isInteger(max)||max<1||max>range)throw new RangeError("난수 범위 오류");
     const limit=range-(range%max);
     let r;
     do{r=randUint32();}while(r>=limit);
@@ -483,7 +587,7 @@ table.vt th{background:var(--paper2);font-weight:800}
   function randBytes(n){
     const b=new Uint8Array(n);
     if(hasCSPRNG())window.crypto.getRandomValues(b);
-    else for(let i=0;i<n;i++)b[i]=Math.floor(Math.random()*256);
+    else throw new Error("안전한 난수 기능을 사용할 수 없습니다.");
     return b;
   }
   function toHex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');}
@@ -497,13 +601,13 @@ table.vt th{background:var(--paper2);font-weight:800}
       const digest=await window.crypto.subtle.digest('SHA-256',buf);
       return toHex(new Uint8Array(digest));
     }
-    return '이 브라우저 환경에서는 Web Crypto subtle SHA-256을 지원하지 않습니다.';
+    return "";
   }
 
   const $=id=>document.getElementById(id);
   const p2=n=>String(n).padStart(2,'0');
   const fmtF=f=>Number(f).toLocaleString('ko-KR');
-  const nowStr=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())} KST`;};
+  const nowStr=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul",dateStyle:"short",timeStyle:"short"}).format(new Date())+" KST";
   function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),2000);}
   function copyText(txt,msg){
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast(msg||'복사되었습니다.'),()=>fbCopy(txt,msg));
@@ -511,7 +615,7 @@ table.vt th{background:var(--paper2);font-weight:800}
   }
   function fbCopy(txt,msg){
     const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
-    try{document.execCommand('copy');toast(msg||'복사되었습니다.');}catch(e){toast('복사 실패: 직접 선택해 복사하세요.');}
+    try{if(!document.execCommand('copy'))throw new Error();toast(msg||'복사되었습니다.');}catch(e){toast('복사 실패: 직접 선택해 복사하세요.');}
     document.body.removeChild(ta);
   }
   function downloadFile(name,content,mime){
@@ -533,7 +637,7 @@ table.vt th{background:var(--paper2);font-weight:800}
   const toPhon=(g,st)=>g.split('').map(ch=>(st==='sino'?SINO:NAT)[+ch]).join(', ');
   function genFunGroups(){fs.groups=Array.from({length:fs.count},()=>randDigits(fs.digits));}
   function buildFunText(){
-    const lines=[`[오락용 창작물] 밤빛 단파 난수방송국 · 제${p2(fs.no)}호`,`호출부호: ${curCs()} | 가상 주파수: ${fmtF(fs.freq)} kHz | 시각: ${fs.time}`,`구성: ${fs.digits}자리 × ${fs.groups.length}그룹 (CSPRNG)`,''];
+    const lines=[`[오락용 창작물] 밤빛 단파 난수방송국 · 제${p2(fs.no)}호`,`호출부호: ${curCs()} | 가상 주파수: ${fmtF(fs.freq)} kHz | 시각: ${fs.time}`,`구성: ${fs.digits}자리 × ${fs.groups.length}그룹 (${hasCSPRNG()?"CSPRNG":"오락용 난수"})`,''];
     if(fs.hdr)lines.push(`여기는 가상의 방송국 ${curCs()}입니다. 지금부터 제${p2(fs.no)}호 오락용 전문을 보내겠습니다.`);
     if(fs.view==='script')fs.groups.forEach((g,i)=>lines.push(`${p2(i+1)}. ${g} → ${toPhon(g,fs.rstyle)}`));
     else{for(let i=0;i<fs.groups.length;i+=5)lines.push(fs.groups.slice(i,i+5).join('  '));if(fs.rep){lines.push('','[2회 반복]');for(let i=0;i<fs.groups.length;i+=5)lines.push(fs.groups.slice(i,i+5).join('  '));}}
@@ -545,6 +649,8 @@ table.vt th{background:var(--paper2);font-weight:800}
     arr.forEach((g,i)=>{const d=document.createElement('div');d.className='cell';const s=document.createElement('small');s.textContent=p2(i+1)+'번';const b=document.createElement('strong');b.textContent=g;d.append(s,b);cont.appendChild(d);});
   }
   function renderFun(){
+    if(activeSpeech)stopSpeech();
+    $('funSource').textContent=hasCSPRNG()?'CSPRNG':'오락용 난수';
     const pct=((Math.max(3200,Math.min(18500,fs.freq))-3200)/(18500-3200))*100;
     $('dialNeedle').style.left=pct.toFixed(1)+'%';
     $('dialFreq').textContent=fmtF(fs.freq);$('fFreqVal').textContent=fmtF(fs.freq)+' kHz';
@@ -613,13 +719,23 @@ table.vt th{background:var(--paper2);font-weight:800}
     }
   }
   function switchFTab(name){
+    stopSpeech();stopSim();stopStatic();
     document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.ftab===name));
     document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('active',s.id==='fsec-'+name));
   }
 
   // ---------- Utility Mode (CSPRNG + Entropy + SHA-256 + Exports) ----------
   const us={preset:'groups',items:[],raw:'',hash:'',entItem:0,entTotal:0,time:''};
+  let utilityRun=0;
   async function generateUtility(){
+    const run=++utilityRun;
+    us.items=[];us.raw='';us.hash='';
+    $('uOutput').textContent='';$('uHashVal').textContent='-';verifyHash();
+    const actions=['uCopyBtn','uCopyHash','uDlTxt','uDlCsv','uDlJson','uPrintBtn'];
+    actions.forEach(x=>$(x).disabled=true);
+    for(const id of ['uEntItem','uEntTotal','uTime'])$(id).textContent='-';
+    $('uSrc').textContent=hasCSPRNG()?'CSPRNG (crypto)':'사용 불가';
+    if(!hasCSPRNG()){$('uOutput').textContent='안전한 난수 기능이 없어 생성을 중단했습니다.';return;}
     const preset=us.preset;
     let items=[],entItem=0;
     if(preset==='groups'){
@@ -632,25 +748,18 @@ table.vt th{background:var(--paper2);font-weight:800}
       us.raw=items.join(sep);
       us.entTotal=entItem*cnt;
     }else if(preset==='sample'){
-      let mn=parseInt($('uMin').value,10),mx=parseInt($('uMax').value,10);
-      if(!Number.isFinite(mn))mn=1;if(!Number.isFinite(mx))mx=100;
-      if(mn>mx){const tmp=mn;mn=mx;mx=tmp;}
-      const pop=mx-mn+1;
-      let cnt=Math.max(1,Math.min(200,parseInt($('uSampleCnt').value,10)||10));
-      const nodup=$('uNoDup').checked;
-      if(nodup&&cnt>pop){cnt=pop;$('uSampleCnt').value=cnt;toast(`중복 제외 시 최대 ${pop}개까지 추출 가능합니다.`);}
-      if(nodup){
-        const pool=[];for(let v=mn;v<=mx;v++)pool.push(v);
-        for(let i=0;i<cnt;i++){const j=i+randInt(pool.length-i);const tmp=pool[i];pool[i]=pool[j];pool[j]=tmp;}
-        items=pool.slice(0,cnt);
-      }else{
-        for(let i=0;i<cnt;i++)items.push(mn+randInt(pop));
+      const minText=$('uMin').value,maxText=$('uMax').value;
+      const mn=Number(minText),mx=Number(maxText),nodup=$('uNoDup').checked,sorted=$('uSort').checked;
+      const cnt=Math.max(1,Math.min(200,parseInt($('uSampleCnt').value,10)||10));
+      try{
+        if(!minText||!maxText)throw new RangeError();
+        const {values,bits}=BNS.sample(mn,mx,cnt,nodup,sorted,randInt);
+        items=values.map(String);entItem=Math.log2(mx-mn+1);
+        us.entTotal=bits;us.raw=items.join(', ');
+      }catch{
+        $('uOutput').textContent='안전한 정수로 오름차순 범위를 넣으세요 (최대 범위 2³²개). 중복 제외 시 추출 개수는 범위보다 클 수 없습니다.';
+        return;
       }
-      if($('uSort').checked)items.sort((a,b)=>a-b);
-      items=items.map(String);
-      entItem=Math.log2(pop);
-      us.entTotal=nodup?Math.log2(pop)*Math.min(cnt,1)+(cnt>1?Array.from({length:cnt-1},(_,k)=>Math.log2(Math.max(1,pop-1-k))).reduce((a,b)=>a+b,0):0):entItem*cnt;
-      us.raw=items.join(', ');
     }else{
       const fmt=$('uTokFmt').value;
       const len=Math.max(8,Math.min(128,parseInt($('uTokLen').value,10)||32));
@@ -666,23 +775,102 @@ table.vt th{background:var(--paper2);font-weight:800}
       us.raw=items.join('\n');
     }
     us.items=items;us.entItem=entItem;us.time=nowStr();
-    $('uSrc').textContent=hasCSPRNG()?'CSPRNG (crypto)':'Fallback RNG';
+    $('uSrc').textContent='CSPRNG (crypto)';
     $('uEntItem').textContent=entItem.toFixed(1)+' bits';
-    $('uEntTotal').textContent=us.entTotal.toFixed(1)+' bits';
+    $('uEntTotal').textContent=us.entTotal===null?'정렬·복원 시 미표시':us.entTotal.toFixed(1)+' bits';
     $('uTime').textContent=us.time;
     $('uOutput').textContent=us.raw;
     $('uHashVal').textContent='계산 중...';
-    const h=await sha256Hex(us.raw);
-    us.hash=h;$('uHashVal').textContent=h;
+    const h=await sha256Hex(us.raw).catch(()=>'');
+    if(run!==utilityRun)return;
+    us.hash=h;$('uHashVal').textContent=h||'이 환경에서 SHA-256을 사용할 수 없습니다.';
+    actions.forEach(x=>$(x).disabled=x==='uCopyHash'&&!h);
     verifyHash();
   }
   function verifyHash(){
     const v=$('uVerifyIn').value.trim().toLowerCase();
     const m=$('uVerifyMsg');
     if(!v){m.textContent='';return;}
+    if(!us.hash||!(/^[a-f0-9]{64}$/.test(v))){m.className='verify-bad';m.textContent='생성된 체크섬과 64자리 16진수 비교값이 필요합니다.';return;}
     if(v===us.hash.toLowerCase()){m.className='verify-ok';m.textContent='✓ 체크섬이 정확히 일치합니다.';}
     else{m.className='verify-bad';m.textContent='✕ 체크섬이 일치하지 않습니다.';}
   }
+
+  // File operations never enter the broadcast state.
+  let vaultResult=null, vaultGeneration=0;
+  function clearVault(){
+    vaultGeneration++;if(vaultResult)vaultResult.fill(0);vaultResult=null;
+    ['vFile','vText','vPass','vConfirm'].forEach(id=>$(id).value='');
+    $('vSave').hidden=true;$('vRun').disabled=false;$('vStatus').textContent='';
+  }
+  $('vClear').onclick=clearVault;
+  const syncVault=()=>{clearVault();const opening=$('vMode').value==='open';$('vTextWrap').hidden=opening;$('vConfirmWrap').hidden=opening;$('vFile').accept=opening?'.bns':'';};
+  $('vMode').onchange=syncVault;
+  let vaultFileName='';
+  $('vRun').onclick=async()=>{
+    const run=++vaultGeneration, opening=$('vMode').value==='open', file=$('vFile').files[0];
+    if(vaultResult)vaultResult.fill(0);vaultResult=null;$('vSave').hidden=true;
+    let pass=$('vPass').value, data=null;
+    try{
+      if(!opening && pass!==$('vConfirm').value)throw new Error('두 암호문구가 일치하지 않습니다.');
+      if(opening&&!file)throw new Error('열 .bns 파일을 선택하세요.');
+      if(file?.size>(opening?BNS.MAX_BOX:BNS.LIMIT))throw new Error('파일 크기 제한을 초과했습니다.');
+      $('vRun').disabled=true;$('vStatus').textContent='처리 중입니다.';
+      data=file?new Uint8Array(await file.arrayBuffer()):new TextEncoder().encode($('vText').value);
+      const out=await (opening?BNS.open(data, pass):BNS.seal(data, pass));
+      if(run!==vaultGeneration){out.fill(0);return;}
+      vaultResult=out;vaultFileName=opening?'restored.bin':'message.bns';
+      $('vSave').hidden=false;$('vPass').value='';$('vConfirm').value='';$('vText').value='';$('vFile').value='';
+      $('vStatus').textContent=opening?'복호화와 무결성 확인이 끝났습니다. 원래 확장자는 직접 지정하세요.':'암호화가 끝났습니다. .bns 파일을 저장하세요.';
+    }catch(e){if(run===vaultGeneration)$('vStatus').textContent=e.message||'파일 처리에 실패했습니다.';}
+    finally{if(data)data.fill(0);pass='';if(run===vaultGeneration)$('vRun').disabled=false;}
+  };
+  $('vSave').onclick=()=>{if(vaultResult)downloadFile(vaultFileName,vaultResult,'application/octet-stream');};
+
+  // Only a locally installed Korean voice can receive fictional broadcast text.
+  let speakRun=0,speechTimer=null,activeSpeech=null;
+  const synth=window.speechSynthesis;
+  const voices=()=>synth?.getVoices().filter(v=>v.localService&&/^ko(?:[-_]|$)/i.test(v.lang))||[];
+  function refreshVoices(){
+    if(activeSpeech)return;
+    const n=voices().length;
+    $('ttsStatus').textContent=n?'기기의 한국어 음성으로 읽습니다.':'로컬 한국어 음성을 찾지 못했습니다. 기기의 음성 설정을 확인하세요.';
+  }
+  function stopSpeech(message=''){
+    ++speakRun;clearTimeout(speechTimer);speechTimer=null;
+    if(activeSpeech){activeSpeech.onend=null;activeSpeech.onerror=null;activeSpeech=null;synth?.cancel();}
+    $('fSpeakBtn').textContent='한국어로 낭독';hi(-1);
+    if(message)$('ttsStatus').textContent=message;else refreshVoices();
+  }
+  $('fSpeakBtn').onclick=()=>{
+    if(activeSpeech){stopSpeech('낭독을 멈췄습니다.');return;}
+    const voice=voices()[0];
+    if(!voice||!window.SpeechSynthesisUtterance){refreshVoices();return;}
+    stopSim();stopStatic();
+    const run=++speakRun, pieces=[];
+    if(fs.hdr)pieces.push([-1,`여기는 가상 방송국 ${curCs()}입니다. 제 ${fs.no} 호 전문을 읽겠습니다.`]);
+    for(let repeat=0;repeat<(fs.rep?2:1);repeat++){
+      if(repeat)pieces.push([-1,'다시 읽겠습니다.']);
+      fs.groups.forEach((g,i)=>pieces.push([i,toPhon(g,fs.rstyle)]));
+    }
+    if(fs.ftr)pieces.push([-1,'이상 가상 방송을 마칩니다.']);
+    $('fSpeakBtn').textContent='낭독 정지';$('ttsStatus').textContent='가상 전문 낭독 중';
+    function next(){
+      if(run!==speakRun)return;
+      const item=pieces.shift();
+      if(!item){stopSpeech('낭독을 마쳤습니다.');return;}
+      const [i,spoken]=item;hi(i);
+      const u=new SpeechSynthesisUtterance(spoken);u.voice=voice;u.lang=voice.lang;u.rate=.83;
+      activeSpeech=u;
+      u.onend=()=>{clearTimeout(speechTimer);next();};
+      u.onerror=()=>{if(run===speakRun)stopSpeech('음성 재생에 실패했습니다. 기기의 한국어 음성 설정을 확인하세요.');};
+      speechTimer=setTimeout(()=>{if(run===speakRun)stopSpeech('음성 응답이 없어 낭독을 멈췄습니다.');},16000);
+      try{synth.speak(u);}catch{stopSpeech('음성을 시작하지 못했습니다.');}
+    }
+    next();
+  };
+  synth?.addEventListener('voiceschanged',refreshVoices);refreshVoices();
+  window.addEventListener('pagehide',()=>{stopSpeech();stopStatic();clearVault();});
 
   // ---------- Event Wiring ----------
   document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{
@@ -692,7 +880,12 @@ table.vt th{background:var(--paper2);font-weight:800}
     document.body.classList.toggle('mode-fun',m==='fun');
     $('wrap-fun').style.display=m==='fun'?'block':'none';
     $('wrap-utility').style.display=m==='utility'?'block':'none';
-    if(m==='utility'){stopSim();if(!us.raw)generateUtility();}
+    stopSpeech();stopSim();stopStatic();
+    if(fs.audio){fs.audio=false;$('audioBtn').classList.remove('on');$('audioBtn').setAttribute('aria-pressed','false');$('audioBtn').textContent='🔇 효과음 꺼짐';}
+    $('wrap-vault').hidden=m!=='vault';$('wrap-history').hidden=m!=='history';
+    clearVault();
+    document.querySelectorAll('.mode-btn').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    if(m==='utility'&&!us.raw)generateUtility();
   });
   document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchFTab(b.dataset.ftab));
   document.querySelectorAll('.subtab').forEach(b=>b.onclick=()=>{
@@ -712,7 +905,7 @@ table.vt th{background:var(--paper2);font-weight:800}
   $('fCs').onchange=()=>{fs.cs=$('fCs').value;renderFun();};
   $('fCustomCs').oninput=()=>{fs.custom=$('fCustomCs').value;renderFun();};
   $('fNo').oninput=()=>{const v=parseInt($('fNo').value,10);if(v>=1&&v<=99){fs.no=v;renderFun();}};
-  $('fTime').oninput=()=>{fs.time=$('fTime').value;$('mTime').textContent=fs.time;};
+  $('fTime').oninput=()=>{fs.time=$('fTime').value;renderFun();};
   $('fNowBtn').onclick=()=>{fs.time=nowStr();$('fTime').value=fs.time;renderFun();};
   $('fOptHdr').onchange=()=>{fs.hdr=$('fOptHdr').checked;renderFun();};
   $('fOptRep').onchange=()=>{fs.rep=$('fOptRep').checked;renderFun();};
@@ -720,7 +913,7 @@ table.vt th{background:var(--paper2);font-weight:800}
   $('fGenBtn').onclick=()=>{stopSim();fs.time=nowStr();$('fTime').value=fs.time;genFunGroups();renderFun();beep(880);toast('새 가상 난수 전문 생성 완료');};
   $('fRandBtn').onclick=()=>{stopSim();fs.cs=CALLSIGNS[randInt(CALLSIGNS.length)];fs.custom='';fs.freq=3200+randInt(1531)*10;fs.no=1+randInt(99);fs.count=5+randInt(16);fs.digits=randInt(2)?5:4;fs.time=nowStr();$('fCs').value=fs.cs;$('fCustomCs').value='';$('fFreq').value=fs.freq;$('fNo').value=fs.no;$('fCount').value=fs.count;$('fCountVal').textContent=fs.count+'개';$('fTime').value=fs.time;document.querySelectorAll('[data-fdig]').forEach(x=>x.classList.toggle('active',+x.dataset.fdig===fs.digits));genFunGroups();renderFun();};
   $('fChimeBtn').onclick=()=>chime();
-  $('fSimBtn').onclick=toggleSim;
+  $('fSimBtn').onclick=()=>{stopSpeech();toggleSim();};
   document.querySelectorAll('[data-fview]').forEach(b=>b.onclick=()=>{fs.view=b.dataset.fview;document.querySelectorAll('[data-fview]').forEach(x=>x.classList.toggle('active',x===b));renderFun();});
   document.querySelectorAll('[data-rstyle]').forEach(b=>b.onclick=()=>{fs.rstyle=b.dataset.rstyle;document.querySelectorAll('[data-rstyle]').forEach(x=>x.classList.toggle('active',x===b));renderFun();});
   $('fCopyBtn').onclick=()=>copyText(buildFunText(),'난수 전문 복사 완료');
@@ -740,14 +933,15 @@ table.vt th{background:var(--paper2);font-weight:800}
   $('uVerifyIn').oninput=verifyHash;
   $('uCopyBtn').onclick=()=>copyText(us.raw,'결과가 복사되었습니다.');
   $('uCopyHash').onclick=()=>copyText(us.hash,'SHA-256 해시가 복사되었습니다.');
-  $('uDlTxt').onclick=()=>downloadFile('csprng_output.txt',us.raw+`\n\n# SHA-256: ${us.hash}\n# Generated: ${us.time}\n`,'text/plain;charset=utf-8');
+  $('uDlTxt').onclick=()=>downloadFile('csprng_output.txt',us.raw,'text/plain;charset=utf-8');
   $('uDlCsv').onclick=()=>{const rows=['index,value',...us.items.map((v,i)=>`${i+1},"${String(v).replace(/"/g,'""')}"`)];downloadFile('csprng_output.csv','\uFEFF'+rows.join('\n'),'text/csv;charset=utf-8');};
-  $('uDlJson').onclick=()=>downloadFile('csprng_output.json',JSON.stringify({source:hasCSPRNG()?'CSPRNG':'fallback',preset:us.preset,generated_at:us.time,entropy_bits_per_item:+us.entItem.toFixed(2),entropy_bits_total:+us.entTotal.toFixed(2),sha256:us.hash,items:us.items},null,2),'application/json;charset=utf-8');
-  $('uPrintBtn').onclick=()=>window.print();
+  $('uDlJson').onclick=()=>downloadFile('csprng_output.json',JSON.stringify({source:'CSPRNG',preset:us.preset,generated_at:us.time,entropy_bits_per_item:+us.entItem.toFixed(2),entropy_bits_total:us.entTotal===null?null:+us.entTotal.toFixed(2),sha256:us.hash,items:us.items},null,2),'application/json;charset=utf-8');
+  $('uPrintBtn').onclick=()=>{if(us.raw)window.print();};
 
   // Init
   fs.time=nowStr();$('fTime').value=fs.time;
   genFunGroups();renderFun();renderBooklet();runToy();
+  $('uGenBtn').disabled=!hasCSPRNG();
 })();
 </script>
 </body>
