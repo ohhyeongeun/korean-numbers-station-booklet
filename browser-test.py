@@ -158,6 +158,22 @@ with tempfile.TemporaryDirectory() as scratch, sync_playwright() as p:
     assert tts.evaluate('window.cancels')>=2
     tts.wait_for_timeout(100)
     assert tts.evaluate('window.spoken.length')==n
+    for width in (320, 360, 768, 1440):
+        ui = browser.new_page(viewport={'width': width, 'height': 930}, reduced_motion='reduce')
+        ui.goto(url)
+        expect(ui.locator('h1')).to_have_count(1)
+        font = ui.locator('h1').evaluate('(e) => getComputedStyle(e).fontFamily')
+        for mode, target in [('fun','fGenBtn'),('tutorial','rxMode'),('utility','uGenBtn'),('vault','vPass'),('history','history-title')]:
+            ui.locator(f'[data-mode={mode}]').click()
+            item = ui.locator('#'+target)
+            expect(item).to_be_visible()
+            assert ui.evaluate('document.documentElement.scrollWidth === innerWidth'), (width, mode)
+            assert item.evaluate('(e) => getComputedStyle(e).fontFamily') == font, (width, mode)
+        ui.locator('[data-mode=fun]').click()
+        ui.locator('#goTraining').click()
+        expect(ui.locator('[data-mode=tutorial]')).to_be_focused()
+        expect(ui.locator('#rxPlot')).to_be_visible()
+        ui.close()
     browser.close()
-print('Chromium: offline file encryption/decryption, RNG bounds, 360px archive layout, 3 guided receiver drills, JSON logs, no outbound requests, and TTS queue verified.')
+print('Chromium: offline file encryption/decryption, RNG bounds, 20 responsive view/width combinations, shared type and keyboard focus, 3 guided receiver drills, JSON logs, no outbound requests, and TTS queue verified.')
 print(f'Installed Korean voices in the test browser: {local}; voice scheduling also checked with a test double.')

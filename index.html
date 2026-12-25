@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YqFt+vIJYM1GmjtAzKYBG5KFh4st0/tG2/IwKo55s74=' 'sha256-Y96Z0aega6C9WXOyeM8ZIo0LuzU2d0gNvQcwmqS2JnA=' 'sha256-SX6Hhi2BxP4PdoNNCQ46zxz8OjyxJB7tJAz2wNrOfhs='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YqFt+vIJYM1GmjtAzKYBG5KFh4st0/tG2/IwKo55s74=' 'sha256-Lv+04fZ8SbpE8iihzpbeMIVjhoNFGBwXihxoucxkoug=' 'sha256-Poe/yMbbpJh7KXTjY36OGj4P9Qvz9RQRrjEmYI8I6Us='; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>밤빛 단파 난수방송국 · 실무용 CSPRNG 난수 도구</title>
+<title>밤빛 단파 난수방송국</title>
+<meta name="theme-color" content="#142e34">
 <style>
 :root{
   --bg:#191512;--cab:#241f1b;--cab2:#1b1714;--metal:#4a3f34;
@@ -12,9 +13,6 @@
   --paper:#f5efe0;--paper2:#ebe2cc;--line:#cfc2a2;--ink:#241f1a;--muted:#5c5246;
   --stamp:#b5382a;--navy:#24405c;
   --u-bg:#f4f6f9;--u-card:#ffffff;--u-line:#d8dfe8;--u-ink:#16202a;--u-muted:#516170;--u-acc:#1d4ed8;--u-acc2:#0f766e;
-  --sans:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',system-ui,sans-serif;
-  --serif:'Batang','AppleMyungjo',Georgia,serif;
-  --mono:'D2Coding','SFMono-Regular',Consolas,monospace;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;min-height:100%;font-family:var(--sans);line-height:1.5}
@@ -164,20 +162,134 @@ table.vt th{background:var(--paper2);font-weight:800}
   .u-out{background:#f8fafc!important;color:#000!important;border:1px solid #999!important}
 }
 #rxPlot{background:#091824;width:100%;height:auto;cursor:crosshair;border-radius:8px} #rxScale{white-space:normal;display:block;color:inherit;font-variant-numeric:tabular-nums} #wrap-tutorial{margin-top:16px} #rxLive{padding-top:12px} #rxLive li{margin:.55em 0} #wrap-tutorial .rx-layout>div{min-width:0} @media print{#wrap-tutorial{display:none!important}}
+/* Shared type and a restrained receiver instrument system. */
+:root{
+  --sans:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR","Noto Sans KR",system-ui,sans-serif;
+  --mono:var(--sans); --serif:var(--sans);
+  --bg:#eef2f3;--paper:#fff;--paper2:#f1f5f4;--line:#ccd8d8;--ink:#192f35;--muted:#4e6468;
+  --cab:#f9fbfa;--cab2:#f9fbfa;--metal:#cedad9;--amber:#93e2c7;--amber-g:#115949;
+  --navy:#155746;--stamp:#a63e2c;--red:#ac4734;--green:#8fe7c4;
+  --u-bg:#eef2f3;--u-card:#fff;--u-line:#ccd8d8;--u-ink:#192f35;--u-muted:#4e6468;--u-acc:#10634e;--u-acc2:#285b59;
+  --frame:#142e34;--frame-deep:#0d2227;--frame-line:#355157;--signal:#a4ead4;
+}
+body,body.mode-utility{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:.95rem;line-height:1.6}
+:where(h1,h2,h3,p,pre,code,kbd,samp,button,input,textarea,select){font-family:var(--sans)}
+a{color:#115d4d;text-underline-offset:.18em}
+a:hover{text-decoration-thickness:2px}
+:where(button,a,input,select,textarea,summary):focus-visible{outline:3px solid #3979a1;outline-offset:2px}
+:where(button):disabled{opacity:.52;cursor:not-allowed}
+.shell{max-width:1160px;padding:24px clamp(12px,3vw,32px) 52px}
+.console-brand{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin:0 0 14px}
+.console-brand h1{margin:4px 0 3px;font-size:clamp(1.5rem,4vw,2.35rem);line-height:1.24;letter-spacing:-.045em}
+.console-brand p{margin:0;color:var(--muted);font-size:.9rem}
+.console-brand .console-kicker{display:flex;align-items:center;gap:8px;color:#125c4b;font-size:.74rem;font-weight:800;letter-spacing:.09em}
+.console-brand .console-kicker::before{content:"";width:15px;height:12px;background:linear-gradient(90deg,#4aa38a 0 21%,transparent 21% 36%,#2b7d66 36% 61%,transparent 61% 76%,#155746 76%);clip-path:polygon(0 67%,22% 67%,22% 34%,64% 34%,64% 0,100% 0,100% 100%,0 100%)}
+.console-local{padding:5px 9px;border:1px solid #c4d6d4;border-radius:4px;background:#f8fbfa;color:#345b59;font-size:.72rem;font-weight:700;white-space:nowrap}
+.mode-bar,body.mode-utility .mode-bar{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none;padding:5px;border-radius:8px;margin-bottom:18px}
+.mode-switch{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:none;border:none;border-radius:0;padding:0}
+.mode-btn{min-height:42px;border-radius:5px;padding:7px 9px;color:#395258;letter-spacing:-.015em;overflow-wrap:anywhere}
+.mode-btn:hover{background:var(--paper2)}
+.mode-btn.active[data-mode],.mode-btn.active:not([data-mode="fun"]){background:var(--frame);color:#f1fbf9}
+.mode-note{display:none}
+.banner{margin-bottom:10px;border:1px solid #d2e0de;background:#f6faf9;border-radius:6px;color:#3b5558;padding:8px 12px;font-size:.8rem}
+.badge{border-radius:4px;padding:2px 7px}
+.badge-fun{background:#f4e2dc;color:#7f3628}
+.radio-hdr{background:var(--frame);border:1px solid var(--frame-line);border-radius:10px;padding:clamp(12px,2.5vw,20px);box-shadow:none;color:#f2fbf8}
+.radio-hdr .brand h2{margin:0;color:#f1faf7;font-size:1.16rem;line-height:1.35;letter-spacing:-.025em}
+.radio-hdr .brand p,.dial-meta{color:#b8d4d0}
+.emblem{background:#173e42;border-color:#396066;width:34px;height:34px;border-radius:6px}
+.emblem svg{width:20px;height:20px}
+.pill{background:#173b41;border-color:#547477;color:#def0eb;border-radius:5px}
+.pill.on{color:#d6fff0;border-color:#75c6ad;background:#214f4a}
+.pill.air{color:#ffe7db;border-color:#bf705b;background:#55352c}
+.dial{background:var(--frame-deep);border:1px solid #46666b;border-radius:6px;padding:10px 12px}
+.freq-big{font-size:clamp(1.65rem,4vw,2.5rem);line-height:1.15;color:var(--signal);text-shadow:none}
+.dial-meta strong{color:var(--signal)}
+.dial-scale{height:28px;border-color:#3f6966;background:repeating-linear-gradient(90deg,#5c9388 0 1px,transparent 1px 4%) bottom/100% 8px no-repeat}
+.needle{background:#e8bf7c;box-shadow:none;width:2px}
+.dial .dial-lbls{color:#a8c9c6}
+.nav{margin:12px 0;border-bottom:1px solid var(--line);gap:4px;justify-content:flex-start}
+.tab{flex:0 1 auto;background:transparent;color:#355558;border:1px solid transparent;border-bottom:2px solid transparent;border-radius:5px 5px 0 0;padding:9px 13px}
+.tab.active{border-color:transparent;border-bottom-color:#1a6a57;color:#124a3d;background:#e6efed}
+.grid2,.rx-layout{gap:14px}
+.grid2>*{min-width:0}
+.panel,.paper,.u-card{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:clamp(12px,2vw,20px);box-shadow:none;color:var(--ink)}
+.panel h2,.paper-hdr h2,.u-card h2{color:var(--ink);font-size:1.23rem;margin:0 0 10px;border-color:var(--line);letter-spacing:-.025em}
+.panel h2{border-bottom:1px solid var(--line)}
+.paper-hdr{border-bottom:1px solid var(--line)}
+.paper-hdr h2{margin:0}
+h3{line-height:1.4;letter-spacing:-.015em}
+.fld label,.chk,.val,.u-fld label{color:#354f53}
+.inp,.sel,.ta,.paper-in,.paper-ta,.u-in,.u-sel,#rxStep{background:#f8faf9;color:var(--ink);border:1px solid #a7bcbc;border-radius:5px;min-height:38px;padding:6px 9px;font-size:.9rem}
+input[type="range"]{accent-color:#1c715c;min-height:24px}
+.seg,.u-seg,.pills{background:#edf3f1;border:1px solid #c9d8d7;border-radius:5px}
+.seg button,.u-seg button,.pills button{color:#42615e;border-radius:4px}
+.seg button.active,.u-seg button.active,.pills button.active{background:#d3e7df;color:#125244}
+.btn-p,.u-btn-p,.pbtn.acc{background:#145c4a;border:1px solid #145c4a;color:white;border-radius:5px}
+.btn-p:hover,.u-btn-p:hover,.pbtn.acc:hover{background:#0d493a}
+.btn-s,.pbtn,.u-btn,.chip,.btn-play,.subtab{border:1px solid #b9ccca;background:#f6f9f8;color:#214e47;border-radius:5px}
+.btn-s:hover,.pbtn:hover,.u-btn:hover,.chip:hover,.btn-play:hover{background:#e6f0eb;color:#123e34}
+.btn-play.playing{border-color:#b85c49;background:#faece8;color:#833c31}
+.chips{gap:6px}
+.subtab.active{background:#1b604e;color:#fff}
+.tab,.btn-s,.pbtn,.u-btn,.chip,.btn-play{min-height:34px}
+.stamp,.stamp.navy{transform:none;border-width:1px}
+.meta-bar,.card,.tbl-wrap,.script,.msg-box,.cell,.digit-it,.u-stat,.hash-box{background:#f3f7f5;border-color:var(--line)}
+.msg-box{border-left:3px solid #32816e}
+.cell.speaking,.script p.speaking{color:#133c32;background:#ceeee1;border-color:#4c9e89;box-shadow:none}
+.u-out,#sdrCaption{background:var(--frame-deep);color:#e3f7ef}
+#sdrLab{margin-top:14px}
+#sdrScope,#rxPlot{border-radius:5px;display:block}
+.rx-layout{grid-template-columns:minmax(0,1.55fr) minmax(230px,1fr);margin-bottom:12px}
+.rx-layout>div:first-child{background:var(--frame);color:#dceee9;padding:12px;border-radius:7px}
+#rxScale{display:flex;justify-content:space-between;gap:6px;color:#bdd7d5;padding:4px 0}
+#rxRead{font-size:.82rem;margin:6px 0 8px;color:#def0eb}
+#rxGuide{margin:8px 0 14px}
+#rxLive{border-top:1px solid var(--line);margin-top:18px}
+#rxLive summary{cursor:pointer;color:#18594b}
+#rxLive li{padding-left:3px}
+.console-venue{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.console-venue .u-btn{font-size:.8rem}
+#wrap-history .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+#wrap-history .panel{background:#f6f9f8}
+#wrap-history :where(li, a, p),#rxLive :where(li,a){overflow-wrap:anywhere}
+:is(.dial-lbls,.freq-big,.cell strong,.meta-bar strong,.u-stat strong,.u-out,.hash-val,#rxRead,#sdrRead){font-variant-numeric:tabular-nums}
+@media(max-width:680px){
+  .shell{padding:14px 11px 32px}
+  .console-brand{gap:6px;grid-template-columns:1fr}
+  .console-local{justify-self:start}
+  .mode-switch{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mode-btn{font-size:.79rem;padding-inline:4px;min-height:44px}
+  .tab{font-size:.78rem;padding:6px 8px}
+  .rx-layout,#wrap-history .grid2{grid-template-columns:minmax(0,1fr)}
+  .paper,.panel,.u-card{border-radius:7px}
+  .row2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .radio-hdr .dial-lbls{font-size:.59rem}
+  .num-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}
+  .cards{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media print{.console-brand,.console-venue{display:none}body,body.mode-utility{background:#fff}}
 </style>
 </head>
 <body class="mode-fun">
 <div class="shell">
-  <!-- Dual Mode Switcher -->
+  <header class="console-brand">
+    <div><p class="console-kicker">BAMBIT SHORTWAVE</p>
+    <h1>밤빛 단파 난수방송국</h1>
+    <p>가상 방송을 만들고, 단파 수신을 연습하고, 실제 방송 기록을 찾아봅니다.</p></div>
+    <span class="console-local">오프라인 작동 · 실습용</span>
+  </header>
+  <!-- View selector -->
   <div class="mode-bar no-print">
     <div class="mode-switch" role="group" aria-label="앱 모드 선택">
-      <button type="button" class="mode-btn active" aria-pressed="true" data-mode="fun">📻 오락·창작 모드</button>
+      <button type="button" class="mode-btn active" aria-pressed="true" data-mode="fun">가상 방송국</button>
       <button type="button" class="mode-btn" aria-pressed="false" data-mode="utility">난수 도구</button>
       <button type="button" class="mode-btn" aria-pressed="false" data-mode="vault">파일 암호화</button>
-      <button type="button" class="mode-btn" aria-pressed="false" data-mode="tutorial">단파 수신 훈련</button>
-      <button type="button" class="mode-btn" aria-pressed="false" data-mode="history">세계 방송 기록</button>
+      <button type="button" class="mode-btn" aria-pressed="false" data-mode="tutorial">수신 훈련</button>
+      <button type="button" class="mode-btn" aria-pressed="false" data-mode="history">방송 기록</button>
     </div>
-    <div class="mode-note">100% 브라우저 로컬 실행 · 외부 통신 및 비밀값 저장 없음</div>
+    <div class="mode-note">도구는 로컬 실행 · 자료 링크는 외부 사이트</div>
   </div>
 
   <!-- ========== ENTERTAINMENT / PARODY MODE ========== -->
@@ -194,7 +306,7 @@ table.vt th{background:var(--paper2);font-weight:800}
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9.5" stroke="#f0b24a" stroke-width="1.6" stroke-dasharray="3 2"/><circle cx="12" cy="11" r="2.2" fill="#ff704d"/><path d="M12 13.5V19" stroke="#f0b24a" stroke-width="1.6" stroke-linecap="round"/></svg>
           </div>
           <div>
-            <h1>밤빛 단파 난수방송국</h1>
+            <h2>가상 송출실</h2>
             <p>레트로 난수 생성기 &amp; 장난감 스파이 전달책</p>
           </div>
         </div>
@@ -203,9 +315,13 @@ table.vt th{background:var(--paper2);font-weight:800}
           <button type="button" id="audioBtn" class="pill" aria-pressed="false">🔇 효과음 꺼짐</button>
         </div>
       </div>
+      <div class="console-venue">
+        <button type="button" class="u-btn" id="goTraining">단파 수신 훈련 열기</button>
+        <a class="u-btn" href="#sdrLab">가상 신호 듣기 연습</a>
+      </div>
       <div class="dial">
         <div class="dial-top">
-          <div><span id="dialFreq" class="freq-big">7,420</span> <span style="color:var(--amber);font-size:.82rem;font-weight:700">kHz (가상)</span></div>
+          <div><span id="dialFreq" class="freq-big">7,420</span> <span style="color:var(--signal);font-size:.82rem;font-weight:700">kHz (가상)</span></div>
           <div class="dial-meta">
             <span>호출부호 <strong id="dialCs">달빛 라디오</strong></span>
             <span>전문 <strong id="dialNo">제07호</strong></span>
@@ -1070,6 +1186,7 @@ const BNS = (() => {
   };
 
   // ---------- Event Wiring ----------
+  $('goTraining').onclick=()=>{const b=document.querySelector('[data-mode="tutorial"]');b.click();b.focus();};
   document.querySelectorAll('.mode-btn').forEach(b=>b.onclick=()=>{
     const m=b.dataset.mode;
     document.querySelectorAll('.mode-btn').forEach(x=>x.classList.toggle('active',x===b));
@@ -1174,7 +1291,7 @@ const BNS = (() => {
    const m=model(), x=f=>(f-span[0])/(span[1]-span[0])*620;
    $('rxBWVal').textContent=m.bw.toFixed(1)+' kHz';$('rxGainVal').textContent=m.gain+' / 45';$('rxGateVal').textContent=num('rxGate')+' dB 모의';
    $('rxRead').textContent=hz.toFixed(1)+' kHz · '+(m.tuned?'동조':'중심 어긋남')+' · 상대 SNR '+m.snr.toFixed(1)+' dB · '+(m.overload?'과부하':m.open?'스퀠치 열림':'스퀠치 닫힘');
-   const a=span[0],b=span[1]; $('rxScale').textContent=a+'　　　　　　　　 '+Math.round((a+b)/2)+'　　　　　　　　 '+b+' kHz';
+   const a=span[0],b=span[1]; $('rxScale').replaceChildren(...[a,Math.round((a+b)/2),b+' kHz'].map(v=>{const e=document.createElement('span');e.textContent=v;return e;}));
    if(!ctx)return;
    const prior=ctx.getImageData(0,100,620,117);
    ctx.fillStyle='#091824';ctx.fillRect(0,0,620,100);

@@ -49,3 +49,8 @@
 화면은 [OpenWebRX](https://github.com/jketterl/openwebrx)의 웹 워터폴과 [Gqrx 문서](https://www.gqrx.dk/doc/practical-tricks-and-tips)의 수신기·FFT 조작에서 참고했습니다. 공개 방송으로 옮겨갈 때는 [KBS WORLD Radio 공식 주파수표](https://world.kbs.co.kr/service/about_time_new.htm)에서 현재 쓸 UTC·주파수·대상 지역을 확인하고, [트벤터대 WebSDR](http://websdr.ewi.utwente.nl:8901/) 또는 [WebSDR 공개 수신기 목록 (HTTP)](http://www.websdr.org/)에서 해당 지역에 적절한 수신기를 고르세요. 외부 수신기는 이 앱에 연결하지 않으며 각 서비스 사이트에서 별도로 엽니다.
 
 현재 편성 후보를 찾을 때는 [ShortwaveSchedule의 현재 편성](https://shortwaveschedule.com/index.php?now) 또는 [ShortwaveHQ](https://hqshortwaveradio.com/)를 보고, 실제 시간·대상 지역은 방송사 공식 표와 대조하세요. 편성표는 실시간 전파 수신 상태를 보여주는 것이 아닙니다.
+
+
+## 화면과 글꼴
+
+상단에서 가상 방송국, 난수 도구, 파일 암호화, 수신 훈련, 방송 기록을 전환할 수 있습니다. 가상 송출실에서는 수신 훈련과 듣기 연습에 바로 들어갈 수 있습니다. 메뉴·본문·입력칸·주파수 숫자는 기기에 설치된 같은 한국어 고딕 계열을 사용하며, 숫자는 가능한 경우 폭을 고정합니다. 외부 글꼴 다운로드 없이 실행되므로 운영체제마다 실제 선택되는 글꼴은 다를 수 있습니다. 320·360·768·1440px에서 다섯 화면과 키보드 포커스를 테스트합니다.
